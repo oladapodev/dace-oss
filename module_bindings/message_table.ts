@@ -8,8 +8,14 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
 export default __t.row({
-  name: __t.string(),
+  id: __t.u64().primaryKey(),
+  senderSlot: __t.u8().name("sender_slot"),
+  recipientSlot: __t.u8().name("recipient_slot"),
+  text: __t.string(),
+  kind: __t.string(),
+  gifUrl: __t.option(__t.string()).name("gif_url"),
+  createdAt: __t.timestamp().name("created_at"),
 });

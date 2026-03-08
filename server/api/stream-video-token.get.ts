@@ -1,0 +1,77 @@
+import { StreamClient } from '@stream-io/node-sdk';
+import { getStreamDisplayName, getStreamUserId } from '../../utils/stream-video';
+
+const DEFAULT_CALL_TYPE = 'default';
+const DEFAULT_TTL_SECONDS = 3600;
+
+function readSingleQuery(queryValue: unknown): string | undefined {
+  if (Array.isArray(queryValue)) {
+    const firstValue = queryValue[0];
+    return firstValue == null ? undefined : String(firstValue);
+  }
+  return queryValue == null ? undefined : String(queryValue);
+}
+
+export default defineEventHandler((event) => {
+  const query = getQuery(event);
+  const requestedSlot = Number(readSingleQuery(query.slot));
+  const requestedName = readSingleQuery(query.name) ?? '';
+  const config = useRuntimeConfig(event);
+
+  const apiKey = 'sn6p2rj5tkk5';
+  const apiSecret = 'dy2t3bmw65wbaxtjgww5c4rjf5uktz9r3hza7bey6eradae3m3mhwupg6dbgs8xf';
+  const callType = config.streamCallType || process.env.STREAM_CALL_TYPE || DEFAULT_CALL_TYPE;
+  const ttlSeconds = Number(
+    config.streamTokenTtlSeconds || process.env.STREAM_TOKEN_TTL_SECONDS || DEFAULT_TTL_SECONDS
+  );
+
+  if (requestedSlot !== 1 && requestedSlot !== 2) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'slot must be 1 or 2',
+    });
+  }
+
+  const userId = getStreamUserId(requestedSlot);
+  if (!userId) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Unable to resolve Stream user for slot',
+    });
+  }
+
+  if (!apiKey) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'STREAM_API_KEY is missing on the server',
+    });
+  }
+
+  if (!apiSecret) {
+    throw createError({
+      statusCode: 500,
+      statusMessage: 'STREAM_API_SECRET is missing on the server',
+    });
+  }
+
+  const streamClient = new StreamClient(apiKey, apiSecret);
+  const name = getStreamDisplayName(requestedName, requestedSlot);
+  const token = streamClient.generateUserToken({
+    name,
+    slot: requestedSlot,
+    user_id: userId,
+    validity_in_seconds: ttlSeconds,
+  });
+
+  return {
+    apiKey,
+    callType,
+    expiresAt: Math.floor(Date.now() / 1000) + ttlSeconds,
+    token,
+    user: {
+      custom: { slot: requestedSlot },
+      id: userId,
+      name,
+    },
+  };
+});

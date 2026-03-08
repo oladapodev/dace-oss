@@ -8,8 +8,11 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
 export default {
-  name: __t.string(),
+  firstName: __t.string(),
+  firstPin: __t.string(),
+  secondName: __t.string(),
+  secondPin: __t.string(),
 };
