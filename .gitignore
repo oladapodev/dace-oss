@@ -27,6 +27,15 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+spacetime.local.json
+
+# Nuxt build artifacts
+.nuxt/
+.output/
+
+# SpacetimeDB generated/build artifacts
+spacetimedb/dist/
+spacetimedb/node_modules/
 
 # vercel
 .vercel
