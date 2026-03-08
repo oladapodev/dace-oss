@@ -3,11 +3,20 @@
 
 /* eslint-disable */
 /* tslint:disable */
-import { type Infer as __Infer } from 'spacetimedb';
+import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
-import AddReducer from '../add_reducer';
-import SayHelloReducer from '../say_hello_reducer';
+import BootstrapChatReducer from "../bootstrap_chat_reducer";
+import ClearTypingReducer from "../clear_typing_reducer";
+import LoginWithPinReducer from "../login_with_pin_reducer";
+import LogoutReducer from "../logout_reducer";
+import SendMessageReducer from "../send_message_reducer";
+import SetTypingReducer from "../set_typing_reducer";
 
-export type AddParams = __Infer<typeof AddReducer>;
-export type SayHelloParams = __Infer<typeof SayHelloReducer>;
+export type BootstrapChatParams = __Infer<typeof BootstrapChatReducer>;
+export type ClearTypingParams = __Infer<typeof ClearTypingReducer>;
+export type LoginWithPinParams = __Infer<typeof LoginWithPinReducer>;
+export type LogoutParams = __Infer<typeof LogoutReducer>;
+export type SendMessageParams = __Infer<typeof SendMessageReducer>;
+export type SetTypingParams = __Infer<typeof SetTypingReducer>;
+

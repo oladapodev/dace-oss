@@ -1,1 +1,37 @@
 @import 'tailwindcss';
+
+:root {
+  --chat-bg: #f8f0ea;
+  --chat-bg-deep: #efd9d5;
+  --chat-surface: rgba(255, 248, 245, 0.88);
+  --chat-line: rgba(120, 79, 91, 0.16);
+  --chat-ink: #2e1422;
+  --chat-muted: #7b5f6b;
+  --chat-accent: #c24a6a;
+  --chat-accent-strong: #8f2d55;
+}
+
+html,
+body,
+#__nuxt {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.7), transparent 36%),
+    linear-gradient(180deg, var(--chat-bg) 0%, var(--chat-bg-deep) 100%);
+  color: var(--chat-ink);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}

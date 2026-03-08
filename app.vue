@@ -4,7 +4,7 @@
       <AppContent />
     </SpacetimeDBProvider>
     <template #fallback>
-      <AppContent />
+      <div>Starting love chat...</div>
     </template>
   </ClientOnly>
 </template>
@@ -15,7 +15,7 @@ import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from './module_bindings';
 
 const HOST = import.meta.env.VITE_SPACETIMEDB_HOST ?? 'ws://localhost:3000';
-const DB_NAME = import.meta.env.VITE_SPACETIMEDB_DB_NAME ?? 'nuxt-ts';
+const DB_NAME = import.meta.env.VITE_SPACETIMEDB_DB_NAME ?? 'your-love-chat';
 const TOKEN_KEY = `${HOST}/${DB_NAME}/auth_token`;
 
 const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {

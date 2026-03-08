@@ -8,9 +8,51 @@ import {
   t as __t,
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
-} from 'spacetimedb';
+} from "spacetimedb";
 
-export const Person = __t.object('Person', {
+export const ChatAccount = __t.object("ChatAccount", {
+  slot: __t.u8(),
   name: __t.string(),
+  createdAt: __t.timestamp(),
 });
-export type Person = __Infer<typeof Person>;
+export type ChatAccount = __Infer<typeof ChatAccount>;
+
+export const ChatCredential = __t.object("ChatCredential", {
+  slot: __t.u8(),
+  pin: __t.string(),
+});
+export type ChatCredential = __Infer<typeof ChatCredential>;
+
+export const ChatSession = __t.object("ChatSession", {
+  sender: __t.identity(),
+  accountSlot: __t.u8(),
+  loggedInAt: __t.timestamp(),
+});
+export type ChatSession = __Infer<typeof ChatSession>;
+
+export const Message = __t.object("Message", {
+  id: __t.u64(),
+  senderSlot: __t.u8(),
+  recipientSlot: __t.u8(),
+  text: __t.string(),
+  kind: __t.string(),
+  gifUrl: __t.option(__t.string()),
+  createdAt: __t.timestamp(),
+});
+export type Message = __Infer<typeof Message>;
+
+export const Presence = __t.object("Presence", {
+  slot: __t.u8(),
+  online: __t.bool(),
+  lastSeen: __t.timestamp(),
+});
+export type Presence = __Infer<typeof Presence>;
+
+export const TypingState = __t.object("TypingState", {
+  slot: __t.u8(),
+  targetSlot: __t.u8(),
+  isTyping: __t.bool(),
+  updatedAt: __t.timestamp(),
+});
+export type TypingState = __Infer<typeof TypingState>;
+
