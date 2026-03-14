@@ -913,12 +913,6 @@ export function useStreamVideo(
       throw new Error('Stream Video requires a valid chat slot.');
     }
 
-    const publicApiKey =
-      runtimeConfig.public.streamApiKey || import.meta.env.VITE_STREAM_API_KEY || '';
-    if (!publicApiKey) {
-      throw new Error('Missing VITE_STREAM_API_KEY.');
-    }
-
     if (
       client.value &&
       currentUserId.value === nextUserId &&
@@ -942,8 +936,10 @@ export function useStreamVideo(
       lastError.value = '';
 
       const displayName = getStreamDisplayName(accountName, slot);
+      const initialPayload = await fetchToken(slot, displayName);
+      callType.value = initialPayload.callType || 'default';
       const streamClient = new StreamVideoClient({
-        apiKey: publicApiKey,
+        apiKey: initialPayload.apiKey,
         options: {
           logLevel: 'info',
           rejectCallWhenBusy: true,

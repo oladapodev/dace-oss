@@ -25,8 +25,11 @@ const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {
   console.log('Connected to SpacetimeDB with identity:', identity.toHexString());
 };
 
+let _disconnected = false;
+
 const onDisconnect = (...args: unknown[]) => {
   console.log('Disconnected from SpacetimeDB', ...args);
+  _disconnected = true;
 };
 
 const onConnectError = (_ctx: ErrorContext, err: unknown) => {
@@ -51,4 +54,14 @@ const connectionBuilder = import.meta.client
       .onDisconnect(onDisconnect)
       .onConnectError(onConnectError)
   : undefined;
+
+if (import.meta.client) {
+  const reconnect = () => {
+    if (_disconnected) window.location.reload();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) reconnect();
+  });
+  window.addEventListener('online', reconnect);
+}
 </script>
