@@ -1,79 +1,114 @@
 <template>
-  <div>
-    <h3>Voice and video</h3>
+  <section class="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Call</p>
+        <h3 class="text-sm font-bold text-slate-800">{{ partnerName || 'Unknown partner' }}</h3>
+        <p class="text-xs text-slate-500">
+          {{ partnerOnline ? 'Online' : `Last seen ${formatTimestamp(partnerLastSeen)}` }}
+        </p>
+      </div>
+      <span class="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">
+        {{ callPhaseLabel }}
+      </span>
+    </div>
 
-    <div>Partner: {{ partnerName || 'Unknown partner' }}</div>
-    <div>{{ partnerOnline ? 'online' : 'offline' }}</div>
-    <div>Partner last seen: {{ formatTimestamp(partnerLastSeen) }}</div>
-    <div>Stream {{ connectionLabel }}</div>
-    <div>Call {{ callPhaseLabel }}</div>
-    <div>Action: {{ pendingOperationLabel }}</div>
-    <div v-if="currentMode">Current mode: {{ currentMode }}</div>
-    <div v-if="currentCallId">Call ID: {{ currentCallId }}</div>
-    <div>Remote participant: {{ remoteParticipantLabel }}</div>
-    <div v-if="lastCallEventType">Last Stream call event: {{ lastCallEventType }}</div>
-    <div v-if="lastClientEventType">Last Stream client event: {{ lastClientEventType }}</div>
-    <div v-if="lastError">{{ lastError }}</div>
+    <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+      <button
+        class="rounded-xl border border-slate-200 px-2 py-2 font-semibold text-slate-700 disabled:opacity-50"
+        :disabled="!canStartCall"
+        @click="emit('startVoiceCall')"
+      >
+        {{ pendingOperation === 'start-voice' ? 'Starting...' : 'Voice Call' }}
+      </button>
+      <button
+        class="rounded-xl border border-slate-200 px-2 py-2 font-semibold text-slate-700 disabled:opacity-50"
+        :disabled="!canStartCall"
+        @click="emit('startVideoCall')"
+      >
+        {{ pendingOperation === 'start-video' ? 'Starting...' : 'Video Call' }}
+      </button>
 
-    <div>
-      <button :disabled="!canStartCall" @click="emit('startVoiceCall')">
-        {{ pendingOperation === 'start-voice' ? 'Starting voice...' : 'Start voice call' }}
+      <button
+        v-if="canAcceptCall"
+        class="rounded-xl bg-emerald-500 px-2 py-2 font-semibold text-white disabled:opacity-50"
+        :disabled="isActionLocked"
+        @click="emit('acceptCall')"
+      >
+        {{ pendingOperation === 'accept' ? 'Accepting...' : 'Accept' }}
       </button>
-      <button :disabled="!canStartCall" @click="emit('startVideoCall')">
-        {{ pendingOperation === 'start-video' ? 'Starting video...' : 'Start video call' }}
+
+      <button
+        v-if="canRejectCall"
+        class="rounded-xl bg-orange-500 px-2 py-2 font-semibold text-white disabled:opacity-50"
+        :disabled="isActionLocked"
+        @click="emit('rejectCall')"
+      >
+        {{ callPhaseLabel === 'ringing outgoing' ? 'Cancel' : 'Reject' }}
       </button>
-      <button v-if="canAcceptCall" :disabled="isActionLocked" @click="emit('acceptCall')">
-        {{ pendingOperation === 'accept' ? 'Accepting...' : 'Accept call' }}
+
+      <button
+        v-if="canLeaveCall"
+        class="rounded-xl border border-slate-300 px-2 py-2 font-semibold text-slate-700 disabled:opacity-50"
+        :disabled="isActionLocked"
+        @click="emit('leaveCall')"
+      >
+        Leave
       </button>
-      <button v-if="canRejectCall" :disabled="isActionLocked" @click="emit('rejectCall')">
-        {{
-          pendingOperation === 'reject'
-            ? 'Working...'
-            : callPhaseLabel === 'ringing outgoing'
-              ? 'Cancel call'
-              : 'Reject call'
-        }}
-      </button>
-      <button v-if="canLeaveCall" :disabled="isActionLocked" @click="emit('leaveCall')">
-        {{ pendingOperation === 'leave' ? 'Leaving...' : 'Leave call' }}
-      </button>
-      <button v-if="canEndCall" :disabled="isActionLocked" @click="emit('endCall')">
-        {{ pendingOperation === 'end' ? 'Ending...' : 'End call' }}
+
+      <button
+        v-if="canEndCall"
+        class="rounded-xl bg-red-500 px-2 py-2 font-semibold text-white disabled:opacity-50"
+        :disabled="isActionLocked"
+        @click="emit('endCall')"
+      >
+        {{ pendingOperation === 'end' ? 'Ending...' : 'End' }}
       </button>
     </div>
 
-    <div>
-      <button :disabled="!canToggleMute" @click="emit('toggleMute')">
-        {{
-          pendingOperation === 'toggle-mute'
-            ? 'Updating microphone...'
-            : isMuted
-              ? 'Unmute microphone'
-              : 'Mute microphone'
-        }}
+    <div class="mt-2 flex items-center gap-2">
+      <button
+        class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 disabled:opacity-50"
+        :disabled="!canToggleMute"
+        @click="emit('toggleMute')"
+      >
+        {{ isMuted ? 'Unmute' : 'Mute' }}
       </button>
-      <button :disabled="!canToggleCamera" @click="emit('toggleCamera')">
-        {{
-          pendingOperation === 'toggle-camera'
-            ? 'Updating camera...'
-            : isCameraEnabled
-              ? 'Turn camera off'
-              : 'Turn camera on'
-        }}
+      <button
+        class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 disabled:opacity-50"
+        :disabled="!canToggleCamera"
+        @click="emit('toggleCamera')"
+      >
+        {{ isCameraEnabled ? 'Camera off' : 'Camera on' }}
       </button>
+      <span class="truncate text-[11px] text-slate-400">{{ pendingOperationLabel }}</span>
     </div>
 
-    <div>
-      <div>Local stream</div>
-      <video :ref="localVideoRef" autoplay muted playsinline></video>
+    <p v-if="lastError" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">
+      {{ lastError }}
+    </p>
+
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <div class="overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Local</p>
+        <video :ref="localVideoRef" autoplay muted playsinline class="h-24 w-full object-cover"></video>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Remote</p>
+        <video :ref="remoteVideoRef" autoplay playsinline class="h-24 w-full object-cover"></video>
+        <audio :ref="remoteAudioRef" autoplay playsinline></audio>
+      </div>
     </div>
 
-    <div>
-      <div>Remote stream</div>
-      <video :ref="remoteVideoRef" autoplay playsinline></video>
-      <audio :ref="remoteAudioRef" autoplay playsinline></audio>
+    <div class="mt-2 grid grid-cols-2 gap-2 text-[10px] text-slate-400">
+      <p class="truncate">Stream: {{ connectionLabel }}</p>
+      <p class="truncate">Mode: {{ currentMode || 'none' }}</p>
+      <p class="truncate">Remote: {{ remoteParticipantLabel }}</p>
+      <p class="truncate">Call ID: {{ currentCallId || '-' }}</p>
+      <p class="truncate">Last call event: {{ lastCallEventType || '-' }}</p>
+      <p class="truncate">Last client event: {{ lastClientEventType || '-' }}</p>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">

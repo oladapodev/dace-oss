@@ -1,7 +1,7 @@
 <template>
   <ClientOnly>
     <SpacetimeDBProvider v-if="connectionBuilder" :connection-builder="connectionBuilder">
-      <AppContent />
+      <AppContentLegacy />
     </SpacetimeDBProvider>
     <template #fallback>
       <div>Starting love chat...</div>
@@ -14,7 +14,8 @@ import { Identity } from 'spacetimedb';
 import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from './module_bindings';
 
-const HOST = import.meta.env.VITE_SPACETIMEDB_HOST ?? 'ws://localhost:3000';
+const RAW_HOST = import.meta.env.VITE_SPACETIMEDB_HOST ?? 'https://maincloud.spacetimedb.com';
+const HOST = RAW_HOST.replace(/^wss:\/\//, 'https://').replace(/^ws:\/\//, 'http://');
 const DB_NAME = import.meta.env.VITE_SPACETIMEDB_DB_NAME ?? 'your-love-chat';
 const TOKEN_KEY = `${HOST}/${DB_NAME}/auth_token`;
 
@@ -23,12 +24,21 @@ const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {
   console.log('Connected to SpacetimeDB with identity:', identity.toHexString());
 };
 
-const onDisconnect = () => {
-  console.log('Disconnected from SpacetimeDB');
+const onDisconnect = (...args: unknown[]) => {
+  console.log('Disconnected from SpacetimeDB', ...args);
 };
 
-const onConnectError = (_ctx: ErrorContext, err: Error) => {
-  console.log('Error connecting to SpacetimeDB:', err);
+const onConnectError = (_ctx: ErrorContext, err: unknown) => {
+  const message =
+    err instanceof Error
+      ? err.message
+      : typeof err === 'object' && err !== null && 'type' in err
+        ? `event:${String((err as { type?: unknown }).type ?? 'unknown')}`
+        : String(err);
+  console.log('Error connecting to SpacetimeDB:', message, err);
+
+  // Stale/invalid tokens can trigger immediate disconnects.
+  localStorage.removeItem(TOKEN_KEY);
 };
 
 const connectionBuilder = import.meta.client

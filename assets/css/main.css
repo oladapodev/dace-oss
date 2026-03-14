@@ -1,6 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700;800;900&display=swap');
 @import 'tailwindcss';
 
 :root {
+  --app-font-family: 'Rethink Sans', 'Rethink_Sans', 'Segoe UI', sans-serif;
+  --purple-50: #faf5ff;
+  --purple-100: #f3e8ff;
+  --purple-200: #e9d5ff;
+  --purple-300: #d8b4fe;
+  --purple-400: #c084fc;
+  --purple-500: #a855f7;
+  --purple-600: #9333ea;
+  --purple-700: #7e22ce;
+  --purple-800: #6b21a8;
+  --purple-900: #581c87;
   --chat-bg: #f8f0ea;
   --chat-bg-deep: #efd9d5;
   --chat-surface: rgba(255, 248, 245, 0.88);
@@ -15,6 +27,7 @@ html,
 body,
 #__nuxt {
   min-height: 100%;
+  font-family: var(--app-font-family);
 }
 
 body {
@@ -23,15 +36,36 @@ body {
     radial-gradient(circle at top, rgba(255, 255, 255, 0.7), transparent 36%),
     linear-gradient(180deg, var(--chat-bg) 0%, var(--chat-bg-deep) 100%);
   color: var(--chat-ink);
-  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  font-family: var(--app-font-family);
 }
 
 * {
   box-sizing: border-box;
+  font-family: var(--app-font-family);
+}
+
+*::before,
+*::after {
+  font-family: var(--app-font-family);
 }
 
 button,
 input,
 textarea {
   font: inherit;
+}
+
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
 }

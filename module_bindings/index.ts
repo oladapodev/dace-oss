@@ -36,17 +36,24 @@ import {
 // Import all reducer arg schemas
 import BootstrapChatReducer from "./bootstrap_chat_reducer";
 import ClearTypingReducer from "./clear_typing_reducer";
+import LogCallCanceledReducer from "./log_call_canceled_reducer";
+import LogCallEndedReducer from "./log_call_ended_reducer";
+import LogCallStartedReducer from "./log_call_started_reducer";
+import LogMissedCallReducer from "./log_missed_call_reducer";
 import LoginWithPinReducer from "./login_with_pin_reducer";
 import LogoutReducer from "./logout_reducer";
 import SendMessageReducer from "./send_message_reducer";
+import SetMessageReactionReducer from "./set_message_reaction_reducer";
 import SetTypingReducer from "./set_typing_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
+import CallHistoryRow from "./call_history_table";
 import ChatAccountRow from "./chat_account_table";
 import ChatSessionRow from "./chat_session_table";
 import MessageRow from "./message_table";
+import MessageReactionRow from "./message_reaction_table";
 import PresenceRow from "./presence_table";
 import TypingStateRow from "./typing_state_table";
 
@@ -54,6 +61,17 @@ import TypingStateRow from "./typing_state_table";
 
 /** The schema information for all tables in this module. This is defined the same was as the tables would have been defined in the server. */
 const tablesSchema = __schema({
+  callHistory: __table({
+    name: 'call_history',
+    indexes: [
+      { name: 'id', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'call_history_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, CallHistoryRow),
   chatAccount: __table({
     name: 'chat_account',
     indexes: [
@@ -91,6 +109,17 @@ const tablesSchema = __schema({
       { name: 'message_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, MessageRow),
+  messageReaction: __table({
+    name: 'message_reaction',
+    indexes: [
+      { name: 'id', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'message_reaction_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, MessageReactionRow),
   presence: __table({
     name: 'presence',
     indexes: [
@@ -119,9 +148,14 @@ const tablesSchema = __schema({
 const reducersSchema = __reducers(
   __reducerSchema("bootstrap_chat", BootstrapChatReducer),
   __reducerSchema("clear_typing", ClearTypingReducer),
+  __reducerSchema("log_call_canceled", LogCallCanceledReducer),
+  __reducerSchema("log_call_ended", LogCallEndedReducer),
+  __reducerSchema("log_call_started", LogCallStartedReducer),
+  __reducerSchema("log_missed_call", LogMissedCallReducer),
   __reducerSchema("login_with_pin", LoginWithPinReducer),
   __reducerSchema("logout", LogoutReducer),
   __reducerSchema("send_message", SendMessageReducer),
+  __reducerSchema("set_message_reaction", SetMessageReactionReducer),
   __reducerSchema("set_typing", SetTypingReducer),
 );
 

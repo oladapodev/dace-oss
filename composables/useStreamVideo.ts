@@ -1,5 +1,5 @@
 import { Call, CallingState, StreamVideoClient } from '@stream-io/video-client';
-import { computed, ref, shallowRef, type Ref } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import {
   createStreamCallId,
   getPartnerStreamUserId,
@@ -70,17 +70,97 @@ function attachStream(
     return;
   }
 
+  const currentStream = element.srcObject as MediaStream | null;
+
   if (!stream) {
-    element.pause();
-    element.srcObject = null;
+    if (currentStream) {
+      element.pause();
+      element.srcObject = null;
+    }
+    element.muted = muted;
     return;
   }
 
-  element.srcObject = stream;
+  if (currentStream !== stream) {
+    element.srcObject = stream;
+  }
   element.autoplay = true;
   element.setAttribute('playsinline', 'true');
-  element.muted = muted;
-  void element.play().catch(() => {});
+  if (element.muted !== muted) {
+    element.muted = muted;
+  }
+
+  if (element.paused) {
+    void element.play().catch(() => {});
+  }
+}
+
+function coerceMediaStream(value: unknown): MediaStream | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  if (value instanceof MediaStream) {
+    return value;
+  }
+
+  if (typeof MediaStreamTrack !== 'undefined' && value instanceof MediaStreamTrack) {
+    return new MediaStream([value]);
+  }
+
+  const candidate = value as {
+    mediaStream?: unknown;
+    mediaStreamTrack?: unknown;
+    track?: unknown;
+  };
+
+  if (candidate.mediaStream instanceof MediaStream) {
+    return candidate.mediaStream;
+  }
+
+  if (
+    typeof MediaStreamTrack !== 'undefined' &&
+    candidate.mediaStreamTrack instanceof MediaStreamTrack
+  ) {
+    return new MediaStream([candidate.mediaStreamTrack]);
+  }
+
+  if (typeof MediaStreamTrack !== 'undefined' && candidate.track instanceof MediaStreamTrack) {
+    return new MediaStream([candidate.track]);
+  }
+
+  return undefined;
+}
+
+function getParticipantMediaStream(
+  participant: Record<string, unknown> | undefined,
+  kind: 'audio' | 'video'
+): MediaStream | undefined {
+  if (!participant) {
+    return undefined;
+  }
+
+  const direct = coerceMediaStream(participant[`${kind}Stream`]);
+  if (direct) {
+    return direct;
+  }
+
+  const publishedTracks = participant.publishedTracks as Record<string, unknown> | undefined;
+  const key = kind === 'video' ? 'videoTrack' : 'audioTrack';
+  return coerceMediaStream(publishedTracks?.[key]);
+}
+
+function extractAudioStream(stream: MediaStream | undefined): MediaStream | undefined {
+  if (!stream) {
+    return undefined;
+  }
+
+  const audioTracks = stream.getAudioTracks();
+  if (audioTracks.length === 0) {
+    return undefined;
+  }
+
+  return new MediaStream(audioTracks);
 }
 
 function dedupeCalls(nextCalls: Call[]): Call[] {
@@ -198,10 +278,6 @@ function resolvePhase(
     return previousPhase === 'error' ? 'error' : 'idle';
   }
 
-  if (call.ringing) {
-    return call.state.createdBy?.id === currentUserId ? 'ringing-outgoing' : 'ringing-incoming';
-  }
-
   switch (call.state.callingState) {
     case CallingState.RINGING:
       return call.state.createdBy?.id === currentUserId ? 'ringing-outgoing' : 'ringing-incoming';
@@ -223,6 +299,9 @@ function resolvePhase(
         previousPhase === 'joining'
       ) {
         return previousPhase;
+      }
+      if (call.ringing) {
+        return call.state.createdBy?.id === currentUserId ? 'ringing-outgoing' : 'ringing-incoming';
       }
       return 'idle';
     case CallingState.RECONNECTING_FAILED:
@@ -271,6 +350,28 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string)
         reject(error);
       });
   });
+}
+
+async function ensureMediaPermission(mode: StreamCallMode): Promise<void> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    return;
+  }
+
+  const constraints =
+    mode === 'video'
+      ? ({ audio: true, video: true } as MediaStreamConstraints)
+      : ({ audio: true, video: false } as MediaStreamConstraints);
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    stream.getTracks().forEach((track) => track.stop());
+  } catch {
+    throw new Error(
+      mode === 'video'
+        ? 'Camera and microphone permission is required for video calls.'
+        : 'Microphone permission is required for voice calls.'
+    );
+  }
 }
 
 function waitForCallState(
@@ -345,16 +446,207 @@ export function useStreamVideo(
   const isMuted = ref(false);
   const isCameraEnabled = ref(false);
   const hasRemoteParticipant = ref(false);
+  const hasRemoteVideo = ref(false);
+  const micLevel = ref(0);
   const lastError = ref('');
   const lastClientEvent = shallowRef<EventLike | null>(null);
   const lastCallEvent = shallowRef<EventLike | null>(null);
 
   let clientCleanup: Array<() => void> = [];
   let callCleanup: Array<() => void> = [];
+  let mediaBindingCleanup: Array<() => void> = [];
+  let mediaBindingSignature = '';
   let connectPromise: Promise<void> | null = null;
   let disconnectPromise: Promise<void> | null = null;
+  let micMeterRaf: number | null = null;
+  let micAudioContext: AudioContext | null = null;
+  let micAnalyser: AnalyserNode | null = null;
+  let micSource: MediaStreamAudioSourceNode | null = null;
+  let activeMicTrackId = '';
+  let remoteGoneTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function resetRemoteGoneTimer(): void {
+    if (remoteGoneTimer !== null) {
+      clearTimeout(remoteGoneTimer);
+      remoteGoneTimer = null;
+    }
+  }
+
+  function stopMicMeter(): void {
+    if (micMeterRaf !== null) {
+      cancelAnimationFrame(micMeterRaf);
+      micMeterRaf = null;
+    }
+
+    micSource?.disconnect();
+    micAnalyser?.disconnect();
+    micSource = null;
+    micAnalyser = null;
+
+    if (micAudioContext) {
+      void micAudioContext.close().catch(() => {});
+      micAudioContext = null;
+    }
+
+    activeMicTrackId = '';
+    micLevel.value = 0;
+  }
+
+  function startMicMeter(stream: MediaStream | undefined, enabled: boolean): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (!enabled || !stream) {
+      stopMicMeter();
+      return;
+    }
+
+    const track = stream.getAudioTracks()[0];
+    if (!track) {
+      stopMicMeter();
+      return;
+    }
+
+    if (activeMicTrackId === track.id && micMeterRaf !== null) {
+      return;
+    }
+
+    stopMicMeter();
+
+    try {
+      const AudioContextCtor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextCtor) {
+        return;
+      }
+
+      micAudioContext = new AudioContextCtor();
+      micAnalyser = micAudioContext.createAnalyser();
+      micAnalyser.fftSize = 256;
+      micAnalyser.smoothingTimeConstant = 0.7;
+      micSource = micAudioContext.createMediaStreamSource(new MediaStream([track]));
+      micSource.connect(micAnalyser);
+      activeMicTrackId = track.id;
+
+      const data = new Uint8Array(micAnalyser.fftSize);
+      const tick = () => {
+        if (!micAnalyser || !track.enabled || track.readyState !== 'live') {
+          micLevel.value = 0;
+          micMeterRaf = requestAnimationFrame(tick);
+          return;
+        }
+
+        micAnalyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 1) {
+          const sample = (data[i] - 128) / 128;
+          sum += sample * sample;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const normalized = Math.min(1, rms * 3.8);
+        micLevel.value = micLevel.value * 0.55 + normalized * 0.45;
+        micMeterRaf = requestAnimationFrame(tick);
+      };
+
+      micMeterRaf = requestAnimationFrame(tick);
+    } catch (error) {
+      console.log('Mic meter setup failed', error);
+      stopMicMeter();
+    }
+  }
+
+  function cleanupMediaBindings(): void {
+    mediaBindingCleanup.forEach((cleanup) => cleanup());
+    mediaBindingCleanup = [];
+    mediaBindingSignature = '';
+  }
+
+  function bindCallMediaElements(call: Call | null): void {
+    if (!call) {
+      cleanupMediaBindings();
+      return;
+    }
+
+    const localParticipant = call.state.localParticipant as
+      | { sessionId?: string }
+      | undefined;
+    const remoteParticipant = call.state.participants.find((participant) => !participant.isLocalParticipant) as
+      | { sessionId?: string }
+      | undefined;
+
+    const localSessionId = localParticipant?.sessionId || '';
+    const remoteSessionId = remoteParticipant?.sessionId || '';
+    const nextSignature = [
+      call.cid,
+      localSessionId,
+      remoteSessionId,
+      Boolean(localVideoElement.value),
+      Boolean(remoteVideoElement.value),
+      Boolean(remoteAudioElement.value),
+    ].join('|');
+
+    if (mediaBindingSignature === nextSignature) {
+      return;
+    }
+
+    cleanupMediaBindings();
+    mediaBindingSignature = nextSignature;
+
+    const callMedia = call as any;
+
+    if (localVideoElement.value && localSessionId) {
+      localVideoElement.value.muted = true;
+      localVideoElement.value.setAttribute('playsinline', 'true');
+      const unbindLocalVideo = callMedia.bindVideoElement?.(
+        localVideoElement.value,
+        localSessionId,
+        'videoTrack'
+      );
+      if (typeof unbindLocalVideo === 'function') {
+        mediaBindingCleanup.push(unbindLocalVideo);
+      }
+    }
+
+    if (remoteVideoElement.value && remoteSessionId) {
+      remoteVideoElement.value.muted = true;
+      remoteVideoElement.value.setAttribute('playsinline', 'true');
+
+      const untrackRemoteVideo = callMedia.trackElementVisibility?.(
+        remoteVideoElement.value,
+        remoteSessionId,
+        'videoTrack'
+      );
+      if (typeof untrackRemoteVideo === 'function') {
+        mediaBindingCleanup.push(untrackRemoteVideo);
+      }
+
+      const unbindRemoteVideo = callMedia.bindVideoElement?.(
+        remoteVideoElement.value,
+        remoteSessionId,
+        'videoTrack'
+      );
+      if (typeof unbindRemoteVideo === 'function') {
+        mediaBindingCleanup.push(unbindRemoteVideo);
+      }
+    }
+
+    if (remoteAudioElement.value && remoteSessionId) {
+      remoteAudioElement.value.muted = false;
+      remoteAudioElement.value.setAttribute('playsinline', 'true');
+      const unbindRemoteAudio = callMedia.bindAudioElement?.(
+        remoteAudioElement.value,
+        remoteSessionId
+      );
+      if (typeof unbindRemoteAudio === 'function') {
+        mediaBindingCleanup.push(unbindRemoteAudio);
+      }
+    }
+  }
 
   function clearMedia(): void {
+    cleanupMediaBindings();
+    resetRemoteGoneTimer();
+    stopMicMeter();
     attachStream(localVideoElement.value, undefined, true);
     attachStream(remoteVideoElement.value, undefined, false);
     attachStream(remoteAudioElement.value, undefined, false);
@@ -365,6 +657,7 @@ export function useStreamVideo(
       isMuted.value = false;
       isCameraEnabled.value = false;
       hasRemoteParticipant.value = false;
+      hasRemoteVideo.value = false;
       clearMedia();
       return;
     }
@@ -372,20 +665,96 @@ export function useStreamVideo(
     isMuted.value = !call.microphone.enabled;
     isCameraEnabled.value = call.camera.enabled;
     hasRemoteParticipant.value = call.state.remoteParticipants.length > 0;
+    bindCallMediaElements(call);
 
-    const localParticipant = call.state.localParticipant;
-    const remoteParticipant = call.state.remoteParticipants.find(
-      (participant) => participant.videoStream || participant.audioStream
+    const localParticipant = call.state.localParticipant as unknown as
+      | Record<string, unknown>
+      | undefined;
+    const participantPool =
+      call.state.remoteParticipants.length > 0
+        ? (call.state.remoteParticipants as unknown as Array<Record<string, unknown>>)
+        : (call.state.participants.filter(
+            (participant) => !participant.isLocalParticipant
+          ) as unknown as Array<Record<string, unknown>>);
+
+    const remoteVideoParticipant = participantPool.find(
+      (participant) => getParticipantMediaStream(participant, 'video') !== undefined
+    );
+    const remoteAudioParticipant = participantPool.find(
+      (participant) => getParticipantMediaStream(participant, 'audio') !== undefined
     );
 
-    attachStream(localVideoElement.value, localParticipant?.videoStream, true);
-    attachStream(remoteVideoElement.value, remoteParticipant?.videoStream, false);
-    attachStream(remoteAudioElement.value, remoteParticipant?.audioStream, false);
+    const localVideoStream = getParticipantMediaStream(localParticipant, 'video');
+    const localAudioStream =
+      getParticipantMediaStream(localParticipant, 'audio') ?? extractAudioStream(localVideoStream);
+    const remoteVideoStream = getParticipantMediaStream(remoteVideoParticipant, 'video');
+    const remoteAudioStreamFromParticipant =
+      getParticipantMediaStream(remoteAudioParticipant, 'audio') ??
+      getParticipantMediaStream(remoteVideoParticipant, 'audio');
+    const remoteAudioStream =
+      remoteAudioStreamFromParticipant ?? extractAudioStream(remoteVideoStream);
+
+    hasRemoteVideo.value = Boolean(remoteVideoStream);
+
+    attachStream(localVideoElement.value, localVideoStream, true);
+    // Keep video muted to satisfy autoplay policies; remote audio is rendered via remoteAudioElement.
+    attachStream(remoteVideoElement.value, remoteVideoStream, true);
+    attachStream(
+      remoteAudioElement.value,
+      remoteAudioStream,
+      false
+    );
+
+    startMicMeter(localAudioStream, call.microphone.enabled);
   }
+
+  watch(
+    [localVideoElement, remoteVideoElement, remoteAudioElement],
+    () => {
+      // Re-apply existing streams when call UI mounts/remounts media elements.
+      bindCallMediaElements(currentCall.value);
+      syncDeviceState(currentCall.value);
+    },
+    { flush: 'post' }
+  );
+
+  watch(
+    [hasRemoteParticipant, phase, pendingOperation, currentCall],
+    ([hasRemote, currentPhase, currentPending, call]) => {
+      if (!call || currentPhase !== 'joined' || currentPending !== null) {
+        resetRemoteGoneTimer();
+        return;
+      }
+
+      if (hasRemote) {
+        resetRemoteGoneTimer();
+        return;
+      }
+
+      if (remoteGoneTimer !== null) {
+        return;
+      }
+
+      remoteGoneTimer = setTimeout(() => {
+        remoteGoneTimer = null;
+        if (
+          currentCall.value?.cid === call.cid &&
+          phase.value === 'joined' &&
+          !hasRemoteParticipant.value &&
+          pendingOperation.value === null
+        ) {
+          void leaveCall().catch((error) => {
+            console.log('Auto-leave after remote participant left failed', error);
+          });
+        }
+      }, 1500);
+    }
+  );
 
   function cleanupCallObservers(): void {
     callCleanup.forEach((cleanup) => cleanup());
     callCleanup = [];
+    cleanupMediaBindings();
   }
 
   function cleanupClientObservers(): void {
@@ -453,6 +822,17 @@ export function useStreamVideo(
     const callingStateSubscription = nextCall.state.callingState$.subscribe((state) => {
       console.log('Stream calling state', nextCall.cid, state);
       phase.value = resolvePhase(nextCall, currentUserId.value, phase.value);
+
+      if (
+        state === CallingState.JOINED &&
+        getStreamCallMode(nextCall.state.custom?.mode) === 'video' &&
+        !nextCall.camera.enabled
+      ) {
+        void nextCall.camera.enable().catch((error) => {
+          console.log('Stream join-time camera enable failed', error);
+        });
+      }
+
       if (state === CallingState.LEFT) {
         const remainingCalls = calls.value.filter((call) => call.cid !== nextCall.cid);
         syncCurrentCall(remainingCalls);
@@ -462,17 +842,7 @@ export function useStreamVideo(
     });
     callCleanup.push(() => callingStateSubscription.unsubscribe());
 
-    const participantSubscription = nextCall.state.participants$.subscribe((participants) => {
-      console.log(
-        'Stream participants',
-        nextCall.cid,
-        participants.map((participant) => ({
-          audio: Boolean(participant.audioStream),
-          local: Boolean(participant.isLocalParticipant),
-          userId: participant.userId,
-          video: Boolean(participant.videoStream),
-        }))
-      );
+    const participantSubscription = nextCall.state.participants$.subscribe(() => {
       syncDeviceState(nextCall);
     });
     callCleanup.push(() => participantSubscription.unsubscribe());
@@ -687,6 +1057,8 @@ export function useStreamVideo(
       lastClientEvent.value = null;
       lastCallEvent.value = null;
       syncDeviceState(null);
+      stopMicMeter();
+      resetRemoteGoneTimer();
 
       if (!streamClient) {
         return;
@@ -757,6 +1129,9 @@ export function useStreamVideo(
 
     const operation: CallOperation = mode === 'voice' ? 'start-voice' : 'start-video';
 
+    // iOS Safari is stricter about media permission timing; request from user action path.
+    await ensureMediaPermission(mode);
+
     await runCallOperation(operation, async () => {
       pendingMode.value = mode;
       phase.value = 'starting';
@@ -778,6 +1153,14 @@ export function useStreamVideo(
           CALL_REQUEST_TIMEOUT_MS,
           `Starting the ${mode} call took too long.`
         );
+
+        if (mode === 'video' && !call.camera.enabled) {
+          await withTimeout(
+            call.camera.enable(),
+            CALL_REQUEST_TIMEOUT_MS,
+            'Enabling camera for the video call took too long.'
+          );
+        }
 
         syncCurrentCall([call, ...calls.value]);
         await waitForCallState(
@@ -815,9 +1198,36 @@ export function useStreamVideo(
       throw new Error('There is no current Stream call to accept.');
     }
 
+    // Guard repeated accept actions for the same call instance.
+    if (call.state.callingState === CallingState.JOINING) {
+      phase.value = 'joining';
+      return;
+    }
+
+    if (call.state.callingState === CallingState.JOINED) {
+      phase.value = 'joined';
+      return;
+    }
+
+    if (!call.ringing && call.state.callingState !== CallingState.RINGING) {
+      throw new Error('This call is no longer ringing.');
+    }
+
+    const acceptMode = getStreamCallMode(call.state.custom?.mode) ?? 'voice';
+    await ensureMediaPermission(acceptMode);
+
     await runCallOperation('accept', async () => {
       phase.value = 'joining';
       await withTimeout(call.join(), CALL_REQUEST_TIMEOUT_MS, 'Accepting the call timed out.');
+
+      if (getStreamCallMode(call.state.custom?.mode) === 'video' && !call.camera.enabled) {
+        await withTimeout(
+          call.camera.enable(),
+          CALL_REQUEST_TIMEOUT_MS,
+          'Enabling camera for the accepted video call took too long.'
+        );
+      }
+
       await waitForCallState(
         call,
         [CallingState.JOINING, CallingState.JOINED],
@@ -836,21 +1246,20 @@ export function useStreamVideo(
 
     await runCallOperation('reject', async () => {
       phase.value = 'leaving';
-      await withTimeout(
-        call.leave({
-          message: call.isCreatedByMe ? 'cancelled by caller' : 'rejected by callee',
-          reason: call.isCreatedByMe ? 'cancel' : 'decline',
-          reject: true,
-        }),
-        CALL_REQUEST_TIMEOUT_MS,
-        'Rejecting the call timed out.'
-      );
-      await waitForCallState(
-        call,
-        [CallingState.LEFT],
-        CALL_TRANSITION_TIMEOUT_MS,
-        'The call did not close after rejection.'
-      );
+      cleanupCallObservers();
+      try {
+        await withTimeout(
+          call.leave({
+            message: call.isCreatedByMe ? 'cancelled by caller' : 'rejected by callee',
+            reason: call.isCreatedByMe ? 'cancel' : 'decline',
+            reject: true,
+          }),
+          CALL_REQUEST_TIMEOUT_MS,
+          'Rejecting the call timed out.'
+        );
+      } catch (error) {
+        console.log('Stream reject leave failed', error);
+      }
       syncCurrentCall(calls.value.filter((existingCall) => existingCall.cid !== call.cid));
     });
   }
@@ -863,17 +1272,16 @@ export function useStreamVideo(
 
     await runCallOperation('leave', async () => {
       phase.value = 'leaving';
-      await withTimeout(
-        call.leave({ message: 'left by participant', reject: false }),
-        CALL_REQUEST_TIMEOUT_MS,
-        'Leaving the call timed out.'
-      );
-      await waitForCallState(
-        call,
-        [CallingState.LEFT],
-        CALL_TRANSITION_TIMEOUT_MS,
-        'The call did not close after leaving.'
-      );
+      cleanupCallObservers();
+      try {
+        await withTimeout(
+          call.leave({ message: 'left by participant', reject: false }),
+          CALL_REQUEST_TIMEOUT_MS,
+          'Leaving the call timed out.'
+        );
+      } catch (error) {
+        console.log('Stream leave failed', error);
+      }
       syncCurrentCall(calls.value.filter((existingCall) => existingCall.cid !== call.cid));
     });
   }
@@ -886,36 +1294,38 @@ export function useStreamVideo(
 
     await runCallOperation('end', async () => {
       phase.value = 'leaving';
+      cleanupCallObservers();
 
       if (call.state.callingState === CallingState.RINGING || call.ringing) {
-        await withTimeout(
-          call.leave({
-            message: call.isCreatedByMe ? 'cancelled by caller' : 'rejected by callee',
-            reason: call.isCreatedByMe ? 'cancel' : 'decline',
-            reject: true,
-          }),
-          CALL_REQUEST_TIMEOUT_MS,
-          'Ending the ringing call timed out.'
-        );
+        try {
+          await withTimeout(
+            call.leave({
+              message: call.isCreatedByMe ? 'cancelled by caller' : 'rejected by callee',
+              reason: call.isCreatedByMe ? 'cancel' : 'decline',
+              reject: true,
+            }),
+            CALL_REQUEST_TIMEOUT_MS,
+            'Ending the ringing call timed out.'
+          );
+        } catch (error) {
+          console.log('Stream ending ringing call failed', error);
+        }
       } else {
         try {
           await withTimeout(call.endCall(), CALL_REQUEST_TIMEOUT_MS, 'Ending the call timed out.');
         } catch (error) {
           console.log('Stream endCall failed, leaving locally instead', error);
-          await withTimeout(
-            call.leave({ message: 'fallback leave after endCall failure', reject: false }),
-            CALL_REQUEST_TIMEOUT_MS,
-            'Fallback leave after ending the call also timed out.'
-          );
+          try {
+            await withTimeout(
+              call.leave({ message: 'fallback leave after endCall failure', reject: false }),
+              CALL_REQUEST_TIMEOUT_MS,
+              'Fallback leave after ending the call also timed out.'
+            );
+          } catch (fallbackError) {
+            console.log('Stream fallback leave failed', fallbackError);
+          }
         }
       }
-
-      await waitForCallState(
-        call,
-        [CallingState.LEFT],
-        CALL_TRANSITION_TIMEOUT_MS,
-        'The call did not finish closing in time.'
-      );
       syncCurrentCall(calls.value.filter((existingCall) => existingCall.cid !== call.cid));
     });
   }
@@ -984,6 +1394,7 @@ export function useStreamVideo(
     disconnect,
     endCall,
     hasRemoteParticipant,
+    hasRemoteVideo,
     isActionLocked,
     isBusy,
     isCameraEnabled,
@@ -996,6 +1407,7 @@ export function useStreamVideo(
     pendingOperation,
     pendingOperationLabel,
     phase,
+    micLevel,
     rejectCall,
     startVideoCall,
     startVoiceCall,

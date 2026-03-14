@@ -1,11 +1,17 @@
 <template>
-  <div>
-    <div>
-      <h2>Chat interface</h2>
-      <div>Signed in as {{ currentAccountName }} (slot {{ currentSlot }})</div>
-    </div>
+  <section class="flex h-full min-h-0 flex-col bg-gradient-to-b from-slate-100 via-slate-50 to-white font-['Rethink_Sans']">
+    <header class="shrink-0 border-b border-slate-200/70 bg-white/80 px-4 py-3 backdrop-blur">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Love Chat</p>
+      <div class="mt-1 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">{{ currentAccountName }}</h2>
+        <span class="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-500">
+          Slot {{ currentSlot }}
+        </span>
+      </div>
+    </header>
 
-    <CallPanel
+    <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3 space-y-3">
+      <CallPanel
       :call-phase-label="callPhaseLabel"
       :can-accept-call="canAcceptCall"
       :can-end-call="canEndCall"
@@ -40,31 +46,41 @@
       @start-voice-call="emit('startVoiceCall')"
       @toggle-camera="emit('toggleCamera')"
       @toggle-mute="emit('toggleMute')"
-    />
+      />
 
-    <ChatMessageList
+      <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+        <ChatMessageList
       :current-slot="currentSlot"
       :messages="messages"
       :partner-name="partnerName"
       :partner-typing="partnerTyping"
       @open-gif="emit('openGif', $event)"
-    />
-
-    <EmojiPicker :emojis="emojis" @select="emit('appendEmoji', $event)" />
-
-    <div>
-      <h3>Text message</h3>
-      <textarea :value="messageDraft" rows="5" @input="handleDraftInput"></textarea>
-      <div>
-        <button :disabled="messagePending" @click="emit('sendTextMessage')">
-          {{ messagePending ? 'Sending...' : 'Send text' }}
-        </button>
-        <button @click="emit('clearDraft')">Clear text</button>
+        />
       </div>
-      <p v-if="messageError">{{ messageError }}</p>
-    </div>
 
-    <GifPicker
+      <div class="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+        <EmojiPicker :emojis="emojis" @select="emit('appendEmoji', $event)" />
+      </div>
+
+      <div class="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+        <h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Message</h3>
+        <textarea
+          :value="messageDraft"
+          rows="3"
+          class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-purple-300 focus:ring"
+          placeholder="Type something sweet..."
+          @input="handleDraftInput"
+        ></textarea>
+        <div class="mt-2 flex items-center gap-2">
+          <button class="rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60" :disabled="messagePending" @click="emit('sendTextMessage')">
+          {{ messagePending ? 'Sending...' : 'Send text' }}
+          </button>
+          <button class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600" @click="emit('clearDraft')">Clear</button>
+        </div>
+        <p v-if="messageError" class="mt-2 text-xs text-red-600">{{ messageError }}</p>
+      </div>
+
+      <GifPicker
       :error="giphyError"
       :is-searching="giphySearching"
       :results="gifResults"
@@ -74,8 +90,9 @@
       @search="emit('searchGifs')"
       @send="emit('sendGifMessage', $event)"
       @update:search-term="emit('update:gifSearchTerm', $event)"
-    />
-  </div>
+      />
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">

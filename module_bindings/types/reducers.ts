@@ -8,15 +8,25 @@ import { type Infer as __Infer } from "spacetimedb";
 // Import all reducer arg schemas
 import BootstrapChatReducer from "../bootstrap_chat_reducer";
 import ClearTypingReducer from "../clear_typing_reducer";
+import LogCallCanceledReducer from "../log_call_canceled_reducer";
+import LogCallEndedReducer from "../log_call_ended_reducer";
+import LogCallStartedReducer from "../log_call_started_reducer";
+import LogMissedCallReducer from "../log_missed_call_reducer";
 import LoginWithPinReducer from "../login_with_pin_reducer";
 import LogoutReducer from "../logout_reducer";
 import SendMessageReducer from "../send_message_reducer";
+import SetMessageReactionReducer from "../set_message_reaction_reducer";
 import SetTypingReducer from "../set_typing_reducer";
 
 export type BootstrapChatParams = __Infer<typeof BootstrapChatReducer>;
 export type ClearTypingParams = __Infer<typeof ClearTypingReducer>;
+export type LogCallCanceledParams = __Infer<typeof LogCallCanceledReducer>;
+export type LogCallEndedParams = __Infer<typeof LogCallEndedReducer>;
+export type LogCallStartedParams = __Infer<typeof LogCallStartedReducer>;
+export type LogMissedCallParams = __Infer<typeof LogMissedCallReducer>;
 export type LoginWithPinParams = __Infer<typeof LoginWithPinReducer>;
 export type LogoutParams = __Infer<typeof LogoutReducer>;
 export type SendMessageParams = __Infer<typeof SendMessageReducer>;
+export type SetMessageReactionParams = __Infer<typeof SetMessageReactionReducer>;
 export type SetTypingParams = __Infer<typeof SetTypingReducer>;
 

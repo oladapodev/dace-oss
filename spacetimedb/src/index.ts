@@ -52,6 +52,17 @@ const spacetimedb = schema({
     }
   ),
 
+  messageReaction: table(
+    { public: true },
+    {
+      id: t.u64().primaryKey().autoInc(),
+      messageId: t.u64(),
+      reactorSlot: t.u8(),
+      emoji: t.string(),
+      createdAt: t.timestamp(),
+    }
+  ),
+
   typingState: table(
     { public: true },
     {
@@ -59,6 +70,19 @@ const spacetimedb = schema({
       targetSlot: t.u8(),
       isTyping: t.bool(),
       updatedAt: t.timestamp(),
+    }
+  ),
+
+  callHistory: table(
+    { public: true },
+    {
+      id: t.u64().primaryKey().autoInc(),
+      callerSlot: t.u8(),
+      recipientSlot: t.u8(),
+      kind: t.string(),
+      status: t.string(),
+      startedAt: t.timestamp(),
+      endedAt: t.timestamp().optional(),
     }
   ),
 });
@@ -138,6 +162,47 @@ function setTypingState(ctx: ChatContext, slot: number, isTyping: boolean): void
     isTyping,
     updatedAt: ctx.timestamp,
   });
+}
+
+function assertCallKind(kind: string): 'voice' | 'video' {
+  if (kind !== 'voice' && kind !== 'video') {
+    throw new SenderError('Call kind must be voice or video');
+  }
+
+  return kind;
+}
+
+function findLatestActiveCall(
+  ctx: ChatContext,
+  callerSlot: number,
+  recipientSlot: number,
+  kind: 'voice' | 'video'
+) {
+  let latest: any | undefined;
+  for (const row of ctx.db.callHistory.iter()) {
+    const samePair =
+      (row.callerSlot === callerSlot && row.recipientSlot === recipientSlot) ||
+      (row.callerSlot === recipientSlot && row.recipientSlot === callerSlot);
+    if (!samePair) {
+      continue;
+    }
+    if (row.kind !== kind) {
+      continue;
+    }
+    if (row.status !== 'active' || row.endedAt) {
+      continue;
+    }
+
+    if (
+      !latest ||
+      row.startedAt.microsSinceUnixEpoch > latest.startedAt.microsSinceUnixEpoch ||
+      (row.startedAt.microsSinceUnixEpoch === latest.startedAt.microsSinceUnixEpoch && row.id > latest.id)
+    ) {
+      latest = row;
+    }
+  }
+
+  return latest;
 }
 
 export const bootstrap_chat = spacetimedb.reducer(
@@ -297,6 +362,60 @@ export const send_message = spacetimedb.reducer(
   }
 );
 
+export const set_message_reaction = spacetimedb.reducer(
+  {
+    messageId: t.u64(),
+    emoji: t.string().optional(),
+  },
+  (ctx, { messageId, emoji }) => {
+    const session = requireSession(ctx);
+    const message = ctx.db.message.id.find(messageId);
+    if (!message) {
+      throw new SenderError('Message not found');
+    }
+
+    const isParticipant =
+      message.senderSlot === session.accountSlot || message.recipientSlot === session.accountSlot;
+    if (!isParticipant) {
+      throw new SenderError('You can only react to messages in your conversation');
+    }
+
+    const normalizedEmoji = emoji?.trim();
+
+    let existingReaction: any | undefined;
+    for (const row of ctx.db.messageReaction.iter()) {
+      if (row.messageId === messageId && row.reactorSlot === session.accountSlot) {
+        existingReaction = row;
+        break;
+      }
+    }
+
+    if (!normalizedEmoji) {
+      if (existingReaction) {
+        ctx.db.messageReaction.id.delete(existingReaction.id);
+      }
+      return;
+    }
+
+    if (existingReaction) {
+      ctx.db.messageReaction.id.update({
+        ...existingReaction,
+        emoji: normalizedEmoji,
+        createdAt: ctx.timestamp,
+      });
+      return;
+    }
+
+    ctx.db.messageReaction.insert({
+      id: 0n,
+      messageId,
+      reactorSlot: session.accountSlot,
+      emoji: normalizedEmoji,
+      createdAt: ctx.timestamp,
+    });
+  }
+);
+
 export const set_typing = spacetimedb.reducer((ctx) => {
   const session = requireSession(ctx);
   setTypingState(ctx, session.accountSlot, true);
@@ -305,6 +424,115 @@ export const set_typing = spacetimedb.reducer((ctx) => {
 export const clear_typing = spacetimedb.reducer((ctx) => {
   const session = requireSession(ctx);
   setTypingState(ctx, session.accountSlot, false);
+});
+
+export const log_call_started = spacetimedb.reducer({ kind: t.string() }, (ctx, { kind }) => {
+  const session = requireSession(ctx);
+  const normalizedKind = assertCallKind(kind);
+  const recipientSlot = getPartnerSlot(session.accountSlot);
+
+  ctx.db.callHistory.insert({
+    id: 0n,
+    callerSlot: session.accountSlot,
+    recipientSlot,
+    kind: normalizedKind,
+    status: 'active',
+    startedAt: ctx.timestamp,
+    endedAt: undefined,
+  });
+});
+
+export const log_call_ended = spacetimedb.reducer({ kind: t.string() }, (ctx, { kind }) => {
+  const session = requireSession(ctx);
+  const normalizedKind = assertCallKind(kind);
+  const recipientSlot = getPartnerSlot(session.accountSlot);
+  const activeCall = findLatestActiveCall(
+    ctx,
+    session.accountSlot,
+    recipientSlot,
+    normalizedKind
+  );
+
+  if (activeCall) {
+    ctx.db.callHistory.id.update({
+      ...activeCall,
+      status: 'completed',
+      endedAt: ctx.timestamp,
+    });
+    return;
+  }
+
+  ctx.db.callHistory.insert({
+    id: 0n,
+    callerSlot: session.accountSlot,
+    recipientSlot,
+    kind: normalizedKind,
+    status: 'completed',
+    startedAt: ctx.timestamp,
+    endedAt: ctx.timestamp,
+  });
+});
+
+export const log_call_canceled = spacetimedb.reducer({ kind: t.string() }, (ctx, { kind }) => {
+  const session = requireSession(ctx);
+  const normalizedKind = assertCallKind(kind);
+  const recipientSlot = getPartnerSlot(session.accountSlot);
+  const activeCall = findLatestActiveCall(
+    ctx,
+    session.accountSlot,
+    recipientSlot,
+    normalizedKind
+  );
+
+  if (activeCall) {
+    ctx.db.callHistory.id.update({
+      ...activeCall,
+      status: 'canceled',
+      endedAt: ctx.timestamp,
+    });
+    return;
+  }
+
+  ctx.db.callHistory.insert({
+    id: 0n,
+    callerSlot: session.accountSlot,
+    recipientSlot,
+    kind: normalizedKind,
+    status: 'canceled',
+    startedAt: ctx.timestamp,
+    endedAt: ctx.timestamp,
+  });
+});
+
+export const log_missed_call = spacetimedb.reducer({ kind: t.string() }, (ctx, { kind }) => {
+  const session = requireSession(ctx);
+  const normalizedKind = assertCallKind(kind);
+  const recipientSlot = getPartnerSlot(session.accountSlot);
+  const activeCall = findLatestActiveCall(
+    ctx,
+    session.accountSlot,
+    recipientSlot,
+    normalizedKind
+  );
+
+  if (activeCall) {
+    ctx.db.callHistory.id.update({
+      ...activeCall,
+      status: 'missed',
+      endedAt: ctx.timestamp,
+    });
+    return;
+  }
+
+  ctx.db.callHistory.insert({
+    id: 0n,
+    callerSlot: session.accountSlot,
+    recipientSlot,
+    kind: normalizedKind,
+    status: 'missed',
+    startedAt: ctx.timestamp,
+    endedAt: ctx.timestamp,
+  });
 });
 
 export const onConnect = spacetimedb.clientConnected((ctx) => {

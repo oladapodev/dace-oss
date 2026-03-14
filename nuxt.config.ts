@@ -4,6 +4,24 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   telemetry: false,
   ssr: true,
+  app: {
+    head: {
+      title: 'DACE',
+      meta: [
+        {
+          name: 'viewport',
+          content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
+        },
+      ],
+      link: [
+        {
+          rel: 'icon',
+          type: 'image/png',
+          href: '/favicon-round.png',
+        },
+      ],
+    },
+  },
   runtimeConfig: {
     streamApiKey: process.env.STREAM_API_KEY ?? process.env.VITE_STREAM_API_KEY ?? '',
     streamApiSecret: process.env.STREAM_API_SECRET ?? '',

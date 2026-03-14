@@ -10,6 +10,17 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+export const CallHistory = __t.object("CallHistory", {
+  id: __t.u64(),
+  callerSlot: __t.u8(),
+  recipientSlot: __t.u8(),
+  kind: __t.string(),
+  status: __t.string(),
+  startedAt: __t.timestamp(),
+  endedAt: __t.option(__t.timestamp()),
+});
+export type CallHistory = __Infer<typeof CallHistory>;
+
 export const ChatAccount = __t.object("ChatAccount", {
   slot: __t.u8(),
   name: __t.string(),
@@ -40,6 +51,15 @@ export const Message = __t.object("Message", {
   createdAt: __t.timestamp(),
 });
 export type Message = __Infer<typeof Message>;
+
+export const MessageReaction = __t.object("MessageReaction", {
+  id: __t.u64(),
+  messageId: __t.u64(),
+  reactorSlot: __t.u8(),
+  emoji: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type MessageReaction = __Infer<typeof MessageReaction>;
 
 export const Presence = __t.object("Presence", {
   slot: __t.u8(),

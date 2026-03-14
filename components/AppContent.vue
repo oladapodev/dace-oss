@@ -1,116 +1,143 @@
 <template>
-  <div>
-    <div>
-      <div>Two-person private chat</div>
-      <h1>Love chat</h1>
-      <div>Identity: {{ myIdentityHex || 'not connected yet' }}</div>
+  <div class="relative mx-auto h-[100dvh] w-full max-w-md overflow-hidden border-x border-slate-200 bg-white shadow-2xl">
+    <div class="absolute inset-x-0 top-0 z-30 bg-white/90 px-3 py-2 backdrop-blur">
+      <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        <span>Two-Person Private Chat</span>
+        <span>{{ conn.isActive ? 'SpacetimeDB Connected' : 'SpacetimeDB Offline' }}</span>
+      </div>
+      <div class="mt-1 flex items-center justify-between text-xs text-slate-500">
+        <span class="truncate pr-2">Identity: {{ myIdentityHex || 'not connected yet' }}</span>
+        <div class="flex items-center gap-2">
+          <button
+            v-if="notificationPermission !== 'granted'"
+            class="rounded-full border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600"
+            @click="requestNotifications"
+          >
+            Enable notifications
+          </button>
+          <button
+            v-if="currentSession"
+            class="rounded-full border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600"
+            @click="logoutFromChat"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div>
-      <div>SpacetimeDB {{ conn.isActive ? 'connected' : 'disconnected' }}</div>
-      <div>Notifications {{ notificationPermission }}</div>
-      <button v-if="notificationPermission !== 'granted'" @click="requestNotifications">
-        Enable notifications
-      </button>
-      <button v-if="currentSession" @click="logoutFromChat">Logout</button>
+    <div class="pt-[72px] h-full">
+      <div
+        v-if="!accountsReady || !sessionsReady || !presenceReady || !messagesReady || !typingReady"
+        class="grid h-full place-items-center bg-slate-50 px-6 text-center"
+      >
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Love Chat</p>
+          <p class="mt-2 text-sm text-slate-600">Loading realtime chat state...</p>
+        </div>
+      </div>
+
+      <ChatBootstrapScreen
+        v-else-if="accounts.length === 0"
+        :error="bootstrapError"
+        :first-name="bootstrapFirstName"
+        :first-pin="bootstrapFirstPin"
+        :pending="bootstrapPending"
+        :second-name="bootstrapSecondName"
+        :second-pin="bootstrapSecondPin"
+        @submit="bootstrapChatApp"
+        @update:first-name="bootstrapFirstName = $event"
+        @update:first-pin="bootstrapFirstPin = $event"
+        @update:second-name="bootstrapSecondName = $event"
+        @update:second-pin="bootstrapSecondPin = $event"
+      />
+
+      <div
+        v-else-if="accounts.length !== 2"
+        class="grid h-full place-items-center bg-amber-50 px-6 text-center"
+      >
+        <p class="rounded-2xl border border-amber-200 bg-white px-4 py-3 text-sm text-amber-700">
+          Expected exactly two accounts. Current count: {{ accounts.length }}
+        </p>
+      </div>
+
+      <ChatLoginScreen
+        v-else-if="!currentSession"
+        :accounts="sortedAccounts"
+        :error="loginError"
+        :pending="loginPending"
+        :pin="loginPin"
+        :preferred-slot="preferredSlot"
+        @submit="loginToChat"
+        @update:pin="loginPin = $event"
+      />
+
+      <ChatRoomScreen
+        v-else
+        :call-phase-label="callPhaseLabel"
+        :can-accept-call="canAcceptCall"
+        :can-end-call="canEndCall"
+        :can-leave-call="canLeaveCall"
+        :can-reject-call="canRejectCall"
+        :can-start-call="canStartCall"
+        :can-toggle-camera="canToggleCamera"
+        :can-toggle-mute="canToggleMute"
+        :current-account-name="currentAccount?.name || ''"
+        :current-slot="currentSession.accountSlot"
+        :emojis="emojis"
+        :giphy-error="giphy.error.value"
+        :giphy-searching="giphy.isSearching.value"
+        :gif-results="giphy.results.value"
+        :gif-search-term="gifSearchTerm"
+        :local-video-ref="localVideoRef"
+        :message-draft="messageDraft"
+        :message-error="messageError"
+        :message-pending="messagePending"
+        :messages="sortedMessages"
+        :partner-last-seen="partnerPresence?.lastSeen"
+        :partner-name="partnerAccount?.name || ''"
+        :partner-online="Boolean(partnerPresence?.online)"
+        :partner-typing="partnerTyping"
+        :remote-audio-ref="remoteAudioRef"
+        :remote-participant-label="remoteParticipantLabel"
+        :remote-video-ref="remoteVideoRef"
+        :stream-connection-label="stream.connectionLabel.value"
+        :stream-current-call-id="stream.currentCall.value?.id ?? ''"
+        :stream-current-mode="stream.currentMode.value"
+        :stream-is-action-locked="stream.isActionLocked.value"
+        :stream-is-camera-enabled="stream.isCameraEnabled.value"
+        :stream-is-muted="stream.isMuted.value"
+        :stream-last-call-event-type="stream.lastCallEvent.value?.type ?? ''"
+        :stream-last-client-event-type="stream.lastClientEvent.value?.type ?? ''"
+        :stream-last-error="stream.lastError.value"
+        :stream-pending-operation="stream.pendingOperation.value"
+        :stream-pending-operation-label="stream.pendingOperationLabel.value"
+        @accept-call="acceptIncomingCall"
+        @append-emoji="appendEmoji"
+        @clear-draft="clearDraft"
+        @clear-gif-results="giphy.clearResults"
+        @end-call="endCurrentCall"
+        @leave-call="leaveCurrentCall"
+        @open-gif="openGif"
+        @reject-call="rejectCurrentCall"
+        @search-gifs="searchGifs"
+        @send-gif-message="sendGifMessage"
+        @send-text-message="sendTextMessage"
+        @start-video-call="startVideoCall"
+        @start-voice-call="startVoiceCall"
+        @toggle-camera="toggleCamera"
+        @toggle-mute="toggleMute"
+        @update:gif-search-term="gifSearchTerm = $event"
+        @update:message-draft="updateMessageDraft"
+      />
     </div>
 
-    <p v-if="globalError">{{ globalError }}</p>
-
-    <div
-      v-if="!accountsReady || !sessionsReady || !presenceReady || !messagesReady || !typingReady"
+    <p
+      v-if="globalError"
+      class="absolute bottom-3 left-3 right-3 z-40 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
     >
-      Loading realtime chat state...
-    </div>
-
-    <ChatBootstrapScreen
-      v-else-if="accounts.length === 0"
-      :error="bootstrapError"
-      :first-name="bootstrapFirstName"
-      :first-pin="bootstrapFirstPin"
-      :pending="bootstrapPending"
-      :second-name="bootstrapSecondName"
-      :second-pin="bootstrapSecondPin"
-      @submit="bootstrapChatApp"
-      @update:first-name="bootstrapFirstName = $event"
-      @update:first-pin="bootstrapFirstPin = $event"
-      @update:second-name="bootstrapSecondName = $event"
-      @update:second-pin="bootstrapSecondPin = $event"
-    />
-
-    <div v-else-if="accounts.length !== 2">
-      Expected exactly two accounts. Current count: {{ accounts.length }}
-    </div>
-
-    <ChatLoginScreen
-      v-else-if="!currentSession"
-      :accounts="sortedAccounts"
-      :error="loginError"
-      :pending="loginPending"
-      :pin="loginPin"
-      :preferred-slot="preferredSlot"
-      @submit="loginToChat"
-      @update:pin="loginPin = $event"
-    />
-
-    <ChatRoomScreen
-      v-else
-      :call-phase-label="callPhaseLabel"
-      :can-accept-call="canAcceptCall"
-      :can-end-call="canEndCall"
-      :can-leave-call="canLeaveCall"
-      :can-reject-call="canRejectCall"
-      :can-start-call="canStartCall"
-      :can-toggle-camera="canToggleCamera"
-      :can-toggle-mute="canToggleMute"
-      :current-account-name="currentAccount?.name || ''"
-      :current-slot="currentSession.accountSlot"
-      :emojis="emojis"
-      :giphy-error="giphy.error.value"
-      :giphy-searching="giphy.isSearching.value"
-      :gif-results="giphy.results.value"
-      :gif-search-term="gifSearchTerm"
-      :local-video-ref="localVideoRef"
-      :message-draft="messageDraft"
-      :message-error="messageError"
-      :message-pending="messagePending"
-      :messages="sortedMessages"
-      :partner-last-seen="partnerPresence?.lastSeen"
-      :partner-name="partnerAccount?.name || ''"
-      :partner-online="Boolean(partnerPresence?.online)"
-      :partner-typing="partnerTyping"
-      :remote-audio-ref="remoteAudioRef"
-      :remote-participant-label="remoteParticipantLabel"
-      :remote-video-ref="remoteVideoRef"
-      :stream-connection-label="stream.connectionLabel.value"
-      :stream-current-call-id="stream.currentCall.value?.id ?? ''"
-      :stream-current-mode="stream.currentMode.value"
-      :stream-is-action-locked="stream.isActionLocked.value"
-      :stream-is-camera-enabled="stream.isCameraEnabled.value"
-      :stream-is-muted="stream.isMuted.value"
-      :stream-last-call-event-type="stream.lastCallEvent.value?.type ?? ''"
-      :stream-last-client-event-type="stream.lastClientEvent.value?.type ?? ''"
-      :stream-last-error="stream.lastError.value"
-      :stream-pending-operation="stream.pendingOperation.value"
-      :stream-pending-operation-label="stream.pendingOperationLabel.value"
-      @accept-call="acceptIncomingCall"
-      @append-emoji="appendEmoji"
-      @clear-draft="clearDraft"
-      @clear-gif-results="giphy.clearResults"
-      @end-call="endCurrentCall"
-      @leave-call="leaveCurrentCall"
-      @open-gif="openGif"
-      @reject-call="rejectCurrentCall"
-      @search-gifs="searchGifs"
-      @send-gif-message="sendGifMessage"
-      @send-text-message="sendTextMessage"
-      @start-video-call="startVideoCall"
-      @start-voice-call="startVoiceCall"
-      @toggle-camera="toggleCamera"
-      @toggle-mute="toggleMute"
-      @update:gif-search-term="gifSearchTerm = $event"
-      @update:message-draft="updateMessageDraft"
-    />
+      {{ globalError }}
+    </p>
   </div>
 </template>
 
