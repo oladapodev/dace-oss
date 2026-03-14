@@ -2,8 +2,15 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dace",
   "main": ".output/server/index.mjs",
+  "workers_dev": true,
   "compatibility_date": "2025-01-01",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "dace.lol",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": ".output/public",
     "binding": "ASSETS"
@@ -11,6 +18,11 @@
   "vars": {
     "NUXT_PUBLIC_SPACETIMEDB_HOST": "https://maincloud.spacetimedb.com",
     "NUXT_PUBLIC_SPACETIMEDB_DB_NAME": "dace",
+    "NUXT_ALLOWED_HOSTS": "dace.lol,dace.oladapo.workers.dev",
+    "NUXT_CLOUDFLARE_ACCESS_PROTECTED_HOSTS": "dace.oladapo.workers.dev",
+    "NUXT_CLOUDFLARE_ACCESS_ENFORCE": "true",
+    "NUXT_CLOUDFLARE_ACCESS_AUD": "69981186254a4fbf2f45f358284515aa9f28e2d2d880ded0f6fd89c08c8f0a06",
+    "NUXT_CLOUDFLARE_ACCESS_JWKS_URL": "https://alcademy.cloudflareaccess.com/cdn-cgi/access/certs",
     "NUXT_STREAM_CALL_TYPE": "default",
     "NUXT_STREAM_TOKEN_TTL_SECONDS": "3600"
   },

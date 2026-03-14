@@ -30,6 +30,20 @@ export default defineNuxtConfig({
     streamApiSecret: process.env.STREAM_API_SECRET ?? '',
     streamCallType: process.env.STREAM_CALL_TYPE ?? 'default',
     streamTokenTtlSeconds: Number(process.env.STREAM_TOKEN_TTL_SECONDS ?? 3600),
+    allowedHosts:
+      process.env.ALLOWED_HOSTS ?? process.env.NUXT_ALLOWED_HOSTS ?? 'dace.lol',
+    cloudflareAccessProtectedHosts:
+      process.env.CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
+      process.env.NUXT_CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
+      'dace.oladapo.workers.dev',
+    cloudflareAccessEnforce:
+      process.env.CLOUDFLARE_ACCESS_ENFORCE ??
+      process.env.NUXT_CLOUDFLARE_ACCESS_ENFORCE ??
+      'false',
+    cloudflareAccessAud:
+      process.env.CLOUDFLARE_ACCESS_AUD ?? process.env.NUXT_CLOUDFLARE_ACCESS_AUD ?? '',
+    cloudflareAccessJwksUrl:
+      process.env.CLOUDFLARE_ACCESS_JWKS_URL ?? process.env.NUXT_CLOUDFLARE_ACCESS_JWKS_URL ?? '',
     public: {
       spacetimeHost:
         process.env.NUXT_PUBLIC_SPACETIMEDB_HOST ??
