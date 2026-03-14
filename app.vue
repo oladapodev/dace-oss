@@ -14,9 +14,10 @@ import { Identity } from 'spacetimedb';
 import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from './module_bindings';
 
-const RAW_HOST = import.meta.env.VITE_SPACETIMEDB_HOST ?? 'https://maincloud.spacetimedb.com';
+const runtimeConfig = useRuntimeConfig();
+const RAW_HOST = runtimeConfig.public.spacetimeHost ?? 'https://maincloud.spacetimedb.com';
 const HOST = RAW_HOST.replace(/^wss:\/\//, 'https://').replace(/^ws:\/\//, 'http://');
-const DB_NAME = import.meta.env.VITE_SPACETIMEDB_DB_NAME ?? 'dace';
+const DB_NAME = runtimeConfig.public.spacetimeDbName ?? 'dace';
 const TOKEN_KEY = `${HOST}/${DB_NAME}/auth_token`;
 
 const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {

@@ -31,6 +31,16 @@ export default defineNuxtConfig({
     streamCallType: process.env.STREAM_CALL_TYPE ?? 'default',
     streamTokenTtlSeconds: Number(process.env.STREAM_TOKEN_TTL_SECONDS ?? 3600),
     public: {
+      spacetimeHost:
+        process.env.NUXT_PUBLIC_SPACETIMEDB_HOST ??
+        process.env.VITE_SPACETIMEDB_HOST ??
+        process.env.SPACETIMEDB_HOST ??
+        'https://maincloud.spacetimedb.com',
+      spacetimeDbName:
+        process.env.NUXT_PUBLIC_SPACETIMEDB_DB_NAME ??
+        process.env.VITE_SPACETIMEDB_DB_NAME ??
+        process.env.SPACETIMEDB_DB_NAME ??
+        'dace',
       streamApiKey: process.env.VITE_STREAM_API_KEY ?? process.env.STREAM_API_KEY ?? '',
     },
   },
