@@ -69,7 +69,7 @@ export default defineNuxtConfig({
       globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
     },
     devOptions: {
-      enabled: true,
+      enabled: false,
       type: 'module',
     },
   },

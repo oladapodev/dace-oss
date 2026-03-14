@@ -24,6 +24,7 @@
   "dependencies": {
     "@giphy/js-fetch-api": "^5.7.0",
     "@stream-io/node-sdk": "^0.7.44",
+    "@stream-io/openai-realtime-api": "^0.3.3",
     "@stream-io/video-client": "^1.44.3",
     "lucide-vue-next": "^0.577.0",
     "nuxt": "~3.16.2",
