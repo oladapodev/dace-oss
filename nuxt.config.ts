@@ -30,8 +30,7 @@ export default defineNuxtConfig({
     streamApiSecret: process.env.STREAM_API_SECRET ?? '',
     streamCallType: process.env.STREAM_CALL_TYPE ?? 'default',
     streamTokenTtlSeconds: Number(process.env.STREAM_TOKEN_TTL_SECONDS ?? 3600),
-    allowedHosts:
-      process.env.ALLOWED_HOSTS ?? process.env.NUXT_ALLOWED_HOSTS ?? 'dace.lol',
+    allowedHosts: process.env.ALLOWED_HOSTS ?? process.env.NUXT_ALLOWED_HOSTS ?? 'dace.lol',
     cloudflareAccessProtectedHosts:
       process.env.CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
       process.env.NUXT_CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
@@ -89,7 +88,7 @@ export default defineNuxtConfig({
       ],
     },
     workbox: {
-      navigateFallback: '/',
+      additionalManifestEntries: [{ url: '/', revision: null }],
       globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
     },
     devOptions: {

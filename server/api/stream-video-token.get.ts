@@ -1,4 +1,4 @@
-import { StreamClient } from '@stream-io/node-sdk';
+import { SignJWT } from 'jose';
 import { getStreamDisplayName, getStreamUserId } from '../../utils/stream-video';
 
 const DEFAULT_CALL_TYPE = 'default';
@@ -12,7 +12,7 @@ function readSingleQuery(queryValue: unknown): string | undefined {
   return queryValue == null ? undefined : String(queryValue);
 }
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   const requestedSlot = Number(readSingleQuery(query.slot));
   const requestedName = readSingleQuery(query.name) ?? '';
@@ -54,19 +54,23 @@ export default defineEventHandler((event) => {
     });
   }
 
-  const streamClient = new StreamClient(apiKey, apiSecret);
   const name = getStreamDisplayName(requestedName, requestedSlot);
-  const token = streamClient.generateUserToken({
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + ttlSeconds;
+  const token = await new SignJWT({
     name,
     slot: requestedSlot,
     user_id: userId,
-    validity_in_seconds: ttlSeconds,
-  });
+  })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setIssuedAt(now)
+    .setExpirationTime(expiresAt)
+    .sign(new TextEncoder().encode(apiSecret));
 
   return {
     apiKey,
     callType,
-    expiresAt: Math.floor(Date.now() / 1000) + ttlSeconds,
+    expiresAt,
     token,
     user: {
       custom: { slot: requestedSlot },
