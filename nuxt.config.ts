@@ -73,6 +73,11 @@ export default defineNuxtConfig({
       type: 'module',
     },
   },
+  nitro: {
+    cloudflare: {
+      nodeCompat: true,
+    },
+  },
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],

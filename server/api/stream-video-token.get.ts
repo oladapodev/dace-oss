@@ -18,8 +18,8 @@ export default defineEventHandler((event) => {
   const requestedName = readSingleQuery(query.name) ?? '';
   const config = useRuntimeConfig(event);
 
-  const apiKey = 'sn6p2rj5tkk5';
-  const apiSecret = 'dy2t3bmw65wbaxtjgww5c4rjf5uktz9r3hza7bey6eradae3m3mhwupg6dbgs8xf';
+  const apiKey = config.streamApiKey || process.env.STREAM_API_KEY || process.env.VITE_STREAM_API_KEY;
+  const apiSecret = config.streamApiSecret || process.env.STREAM_API_SECRET;
   const callType = config.streamCallType || process.env.STREAM_CALL_TYPE || DEFAULT_CALL_TYPE;
   const ttlSeconds = Number(
     config.streamTokenTtlSeconds || process.env.STREAM_TOKEN_TTL_SECONDS || DEFAULT_TTL_SECONDS
