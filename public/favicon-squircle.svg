@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DACE squircle favicon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#7e22ce"/>
+    </linearGradient>
+  </defs>
+  <!-- Superellipse-like squircle path -->
+  <path d="M256 28C172 28 117 39 80 80C39 117 28 172 28 256C28 340 39 395 80 432C117 473 172 484 256 484C340 484 395 473 432 432C473 395 484 340 484 256C484 172 473 117 432 80C395 39 340 28 256 28Z" fill="url(#bg)"/>
+  <path d="M170 136H266C312 136 348 170 348 214C348 258 312 292 266 292H226V368H170V136ZM226 189V239H260C278 239 292 229 292 214C292 199 278 189 260 189H226Z" fill="#ffffff"/>
+</svg>

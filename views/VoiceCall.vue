@@ -1,29 +1,52 @@
 <template>
-  <div class="absolute inset-0 z-40 mx-auto flex h-[100dvh] min-h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-white font-['Rethink_Sans']">
+  <div
+    class="absolute inset-0 z-40 mx-auto flex h-[100dvh] min-h-[100dvh] w-full max-w-none flex-col overflow-hidden bg-white font-['Rethink_Sans'] md:max-w-md"
+  >
     <div class="absolute inset-0 z-0 bg-gradient-to-b from-white via-purple-50 to-purple-100"></div>
-    <div class="pointer-events-none absolute left-1/2 top-0 z-0 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/3 rounded-full bg-purple-300/20 blur-3xl"></div>
+    <div
+      class="pointer-events-none absolute left-1/2 top-0 z-0 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/3 rounded-full bg-purple-300/20 blur-3xl"
+    ></div>
 
     <header class="relative z-10 flex items-center justify-between px-5 pb-3 pt-6">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-purple-400">{{ modeLabel }}</p>
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-purple-400">
+          {{ modeLabel }}
+        </p>
         <h1 class="text-xl font-bold text-slate-900">{{ partnerName }}</h1>
         <p class="text-xs text-slate-500">{{ statusLabel }}</p>
-        <p class="mt-1 text-sm font-semibold tracking-[0.08em] text-slate-700">{{ callTimerLabel }}</p>
+        <p class="mt-1 text-sm font-semibold tracking-[0.08em] text-slate-700">
+          {{ callTimerLabel }}
+        </p>
       </div>
-      <div v-if="isActionLocked" class="rounded-full bg-purple-100 px-3 py-1 text-[11px] font-semibold text-purple-700">
+      <div
+        v-if="isActionLocked"
+        class="rounded-full bg-purple-100 px-3 py-1 text-[11px] font-semibold text-purple-700"
+      >
         {{ pendingOperationLabel }}
       </div>
     </header>
 
     <main class="relative z-10 flex flex-1 items-center justify-center px-5 pb-5">
-      <div v-if="mode === 'video'" class="relative h-full w-full overflow-hidden rounded-3xl border border-white/70 bg-slate-900/90 shadow-2xl">
-        <video ref="remoteVideoElement" class="h-full w-full object-cover" autoplay playsinline></video>
-        <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"></div>
+      <div
+        v-if="mode === 'video'"
+        class="relative h-full w-full overflow-hidden rounded-3xl border border-white/70 bg-slate-900/90 shadow-2xl"
+      >
+        <video
+          ref="remoteVideoElement"
+          class="h-full w-full object-cover"
+          autoplay
+          playsinline
+        ></video>
+        <div
+          class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"
+        ></div>
         <div
           v-if="phase === 'joined' && !hasRemoteVideo"
           class="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
-          <div class="rounded-2xl border border-white/35 bg-black/45 px-4 py-3 text-center backdrop-blur-sm">
+          <div
+            class="rounded-2xl border border-white/35 bg-black/45 px-4 py-3 text-center backdrop-blur-sm"
+          >
             <p class="text-sm font-semibold text-white">Camera is off</p>
             <p class="mt-1 text-xs text-white/75">{{ partnerName }} is in audio mode</p>
           </div>
@@ -41,7 +64,9 @@
         <div class="relative mb-8 flex items-center justify-center">
           <div class="pulse-ring-outer absolute rounded-full"></div>
           <div class="pulse-ring-inner absolute rounded-full"></div>
-          <div class="relative h-44 w-44 overflow-hidden rounded-full ring-4 ring-white shadow-2xl shadow-purple-200">
+          <div
+            class="relative h-44 w-44 overflow-hidden rounded-full ring-4 ring-white shadow-2xl shadow-purple-200"
+          >
             <img :src="partnerAvatar" :alt="partnerName" class="h-full w-full object-cover" />
           </div>
         </div>
@@ -63,7 +88,10 @@
     </main>
 
     <footer class="relative z-10 px-5 pb-10">
-      <div v-if="lastError" class="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+      <div
+        v-if="lastError"
+        class="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600"
+      >
         {{ lastError }}
       </div>
 
@@ -84,10 +112,17 @@
         </button>
       </div>
 
-      <div v-else class="flex items-center justify-center gap-4 rounded-full border border-purple-100 bg-white px-5 py-4 shadow-lg shadow-purple-100">
+      <div
+        v-else
+        class="flex items-center justify-center gap-4 rounded-full border border-purple-100 bg-white px-5 py-4 shadow-lg shadow-purple-100"
+      >
         <button
           class="h-12 w-12 rounded-full transition-all duration-200"
-          :class="isMuted ? 'bg-purple-600 text-white shadow-md shadow-purple-300' : 'bg-purple-50 text-gray-400 hover:bg-purple-100 hover:text-purple-500'"
+          :class="
+            isMuted
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-300'
+              : 'bg-purple-50 text-gray-400 hover:bg-purple-100 hover:text-purple-500'
+          "
           :disabled="isActionLocked"
           @click="emit('toggle-mute')"
         >
@@ -98,7 +133,11 @@
         <button
           v-if="mode === 'video'"
           class="h-12 w-12 rounded-full transition-all duration-200"
-          :class="isCameraEnabled ? 'bg-purple-600 text-white shadow-md shadow-purple-300' : 'bg-purple-50 text-gray-400 hover:bg-purple-100 hover:text-purple-500'"
+          :class="
+            isCameraEnabled
+              ? 'bg-purple-600 text-white shadow-md shadow-purple-300'
+              : 'bg-purple-50 text-gray-400 hover:bg-purple-100 hover:text-purple-500'
+          "
           :disabled="isActionLocked"
           @click="emit('toggle-camera')"
         >
@@ -196,7 +235,9 @@ const micBars = computed(() => {
   transform: translateZ(0) scaleY(var(--level, 0.18));
   will-change: transform, opacity;
   opacity: calc(0.4 + var(--level, 0.18) * 0.6);
-  transition: transform 70ms linear, opacity 70ms linear;
+  transition:
+    transform 70ms linear,
+    opacity 70ms linear;
 }
 
 .pulse-ring-outer {

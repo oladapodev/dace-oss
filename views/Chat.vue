@@ -1,35 +1,58 @@
 <template>
   <div
-    class="relative mx-auto flex h-[100dvh] w-full max-w-md min-h-0 flex-col overflow-hidden border-x border-slate-200 bg-slate-100 font-['Rethink_Sans'] shadow-2xl"
+    class="relative mx-auto flex h-[100dvh] w-full max-w-none min-h-0 flex-col overflow-hidden border-x-0 border-slate-200 bg-slate-100 font-['Rethink_Sans'] shadow-none md:max-w-md md:border-x md:shadow-2xl"
   >
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
-      <div class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-300" :style="chatWallpaperImageStyle"></div>
-      <div class="absolute inset-0 bg-[#f2f0eb] transition-opacity duration-300" :style="chatWallpaperOverlayStyle"></div>
+      <div
+        class="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-300"
+        :style="chatWallpaperImageStyle"
+      ></div>
+      <div
+        class="absolute inset-0 bg-[#f2f0eb] transition-opacity duration-300"
+        :style="chatWallpaperOverlayStyle"
+      ></div>
     </div>
 
     <!-- Sticky Header -->
-    <header class="sticky top-0 z-10 flex shrink-0 items-center border-b border-slate-200/60 bg-white/75 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+    <header
+      class="sticky top-0 z-10 flex shrink-0 items-center border-b border-slate-200/60 bg-white/75 px-3 py-2.5 shadow-sm backdrop-blur-sm"
+    >
       <button class="mr-2 rounded-full p-1.5 transition-colors hover:bg-slate-100" @click="goBack">
         <ArrowLeft class="w-5 h-5 text-slate-600" />
       </button>
       <div class="relative">
-        <div class="size-9 rounded-full border border-slate-100 bg-cover bg-center" :style="{ backgroundImage: `url(${partnerAvatar})` }"></div>
-        <div v-if="isPartnerOnline" class="absolute bottom-0 right-0 size-3 bg-green-500 border-2 border-white rounded-full"></div>
+        <div
+          class="size-9 rounded-full border border-slate-100 bg-cover bg-center"
+          :style="{ backgroundImage: `url(${partnerAvatar})` }"
+        ></div>
+        <div
+          v-if="isPartnerOnline"
+          class="absolute bottom-0 right-0 size-3 bg-green-500 border-2 border-white rounded-full"
+        ></div>
       </div>
       <div class="ml-2.5 min-w-0 flex-1">
         <h2 class="truncate text-base font-bold leading-tight text-slate-900">{{ partnerName }}</h2>
         <p :class="partnerActivityClass" class="text-xs font-medium">
           {{ partnerActivityLabel }}
         </p>
-        <p v-if="partnerStatusMessage" class="mt-0.5 max-w-[180px] truncate text-[11px] text-slate-400">
+        <p
+          v-if="partnerStatusMessage"
+          class="mt-0.5 max-w-[180px] truncate text-[11px] text-slate-400"
+        >
           {{ partnerStatusMessage }}
         </p>
       </div>
       <div class="flex items-center gap-1.5">
-        <button class="rounded-xl p-2 text-slate-500 transition-all hover:bg-purple-50 hover:text-[var(--purple-500)]" @click="startVideoCall">
+        <button
+          class="rounded-xl p-2 text-slate-500 transition-all hover:bg-purple-50 hover:text-[var(--purple-500)]"
+          @click="startVideoCall"
+        >
           <Video class="h-4.5 w-4.5" />
         </button>
-        <button class="rounded-xl p-2 text-slate-500 transition-all hover:bg-purple-50 hover:text-[var(--purple-500)]" @click="startVoiceCall">
+        <button
+          class="rounded-xl p-2 text-slate-500 transition-all hover:bg-purple-50 hover:text-[var(--purple-500)]"
+          @click="startVoiceCall"
+        >
           <Phone class="h-4.5 w-4.5" />
         </button>
         <button
@@ -73,10 +96,7 @@
               : 'border-slate-200 bg-white/95 text-slate-700'
         "
       >
-        <PhoneOff
-          v-if="callToast.type === 'declined'"
-          class="h-4 w-4 shrink-0 text-orange-500"
-        />
+        <PhoneOff v-if="callToast.type === 'declined'" class="h-4 w-4 shrink-0 text-orange-500" />
         <PhoneMissed
           v-else
           class="h-4 w-4 shrink-0"
@@ -150,174 +170,230 @@
     />
 
     <!-- Chat Area -->
-    <main class="custom-scrollbar relative z-10 min-h-0 flex-1 overflow-y-auto" ref="chatContainer" @scroll="handleChatScroll">
+    <main
+      class="custom-scrollbar relative z-10 min-h-0 flex-1 overflow-y-auto"
+      ref="chatContainer"
+      @scroll="handleChatScroll"
+    >
       <div class="relative z-10 space-y-3 p-3 pb-4">
-      <section
-        v-if="currentAccount?.statusMessage"
-        class="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm backdrop-blur-sm"
-      >
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Status</span>
-          <p class="min-w-0 truncate text-xs text-slate-600">
-            {{ currentAccount.statusMessage }}
-          </p>
-        </div>
-      </section>
-
-      <!-- Conversation timeline -->
-      <template v-for="entry in conversationTimelineWithDividers" :key="entry.key">
-        <div v-if="entry.showDateDivider" class="my-3 flex justify-center">
-          <span :class="dateDividerClass">{{ entry.dayLabel }}</span>
-        </div>
-
-        <div v-if="entry.type === 'active-call'" class="flex justify-center">
-          <div class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-sky-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-500">
-              <PhoneIncoming class="h-4 w-4" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
-              <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-sky-500">
-                Calling • {{ formatTime(entry.timestamp) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="entry.type === 'declined-call'" class="flex justify-center">
-          <div class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-orange-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-500">
-              <PhoneOff class="h-4 w-4" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
-              <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-orange-500">
-                Declined call • {{ formatTime(entry.timestamp) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="entry.type === 'canceled-call'" class="flex justify-center">
-          <div class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-              <PhoneOff class="h-4 w-4" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
-              <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                Canceled call • {{ formatTime(entry.timestamp) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="entry.type === 'missed-call'" class="flex justify-center">
-          <div class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-red-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500">
-              <PhoneMissed class="h-4 w-4" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
-              <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-red-500">
-                Missed call • {{ formatTime(entry.timestamp) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div v-else-if="entry.type === 'completed-call'" class="flex justify-center">
-          <div class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-purple-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-50 text-purple-500">
-              <Phone class="h-4 w-4" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
-              <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-purple-500">
-                {{ entry.durationText }} • {{ formatTime(entry.timestamp) }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div
-          v-else
-          class="flex w-full group"
-          :class="entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'"
+        <section
+          v-if="currentAccount?.statusMessage"
+          class="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm backdrop-blur-sm"
         >
-          <div class="flex flex-col gap-1 max-w-[80%] relative" :class="entry.message.senderSlot === currentSlot ? 'items-end' : 'items-start'">
-            <button
-              v-if="entry.message.senderSlot === currentSlot && !entry.message.isDeleted"
-              @click.stop="deleteMessage(entry.message.id)"
-              class="absolute -left-8 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-              title="Delete message"
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400"
+              >Status</span
             >
-              <Trash2 class="w-4 h-4" />
-            </button>
+            <p class="min-w-0 truncate text-xs text-slate-600">
+              {{ currentAccount.statusMessage }}
+            </p>
+          </div>
+        </section>
 
+        <!-- Conversation timeline -->
+        <template v-for="entry in conversationTimelineWithDividers" :key="entry.key">
+          <div v-if="entry.showDateDivider" class="my-3 flex justify-center">
+            <span :class="dateDividerClass">{{ entry.dayLabel }}</span>
+          </div>
+
+          <div v-if="entry.type === 'active-call'" class="flex justify-center">
             <div
-              class="chat-bubble p-2.5 shadow-md transition-all duration-200 hover:shadow-lg"
-              :class="{
-              'chat-bubble-partner bg-white text-slate-800 rounded-2xl rounded-tl-none border border-slate-200/50': entry.message.senderSlot !== currentSlot,
-              'chat-bubble-me bg-gradient-to-br from-[var(--purple-500)] to-[var(--purple-600)] text-white rounded-2xl rounded-tr-none': entry.message.senderSlot === currentSlot,
-              'opacity-60 italic text-sm': entry.message.isDeleted,
-              'px-2.5 py-2 rounded-xl': currentSettings.bubbleStyle === 'Compact Classic',
-              'backdrop-blur-sm border border-white/40 shadow-lg': currentSettings.bubbleStyle === 'Soft Glass'
-            }"
-              @click="toggleReactionPicker(entry.message.id)"
+              class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-sky-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm"
             >
-              <p
-                v-if="entry.message.text"
-                class="leading-relaxed break-words"
-                :class="{ 'text-slate-400': entry.message.isDeleted && entry.message.senderSlot !== currentSlot }"
-                :style="messageTextStyle"
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-500"
               >
-                {{ entry.message.text }}
-              </p>
-              <div v-if="entry.message.gifUrl && !entry.message.isDeleted" class="rounded-xl overflow-hidden my-1 border border-black/5">
-                <img :src="entry.message.gifUrl" class="w-full max-h-60 object-cover cursor-pointer" @click.stop="openGif(entry.message.gifUrl)" />
+                <PhoneIncoming class="h-4 w-4" />
               </div>
-              <div class="flex items-center gap-1.5 mt-1 opacity-70" :class="entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'">
-                <span class="text-[10px] uppercase font-bold tracking-tighter">{{ formatTime(entry.message.createdAt) }}</span>
-                <template v-if="entry.message.senderSlot === currentSlot">
-                  <Check class="w-3.5 h-3.5" />
-                </template>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
+                <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-sky-500">
+                  Calling • {{ formatTime(entry.timestamp) }}
+                </p>
               </div>
-            </div>
-
-            <div
-              v-if="getMessageReactionChips(entry.message.id).length"
-              class="flex flex-wrap items-center gap-1"
-              :class="entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'"
-            >
-              <button
-                v-for="chip in getMessageReactionChips(entry.message.id)"
-                :key="`${entry.message.id.toString()}-${chip.emoji}`"
-                class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition"
-                :class="chip.mine ? 'border-[var(--purple-400)] bg-[var(--purple-50)] text-[var(--purple-700)]' : 'border-slate-200 bg-white/90 text-slate-600'"
-                @click.stop="setMessageReaction(entry.message.id, chip.emoji)"
-              >
-                <span>{{ chip.emoji }}</span>
-              </button>
-            </div>
-
-            <div
-              v-if="activeReactionMessageId === entry.message.id.toString() && !entry.message.isDeleted"
-              class="mt-1 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2 py-1 shadow-md backdrop-blur-sm"
-              :class="entry.message.senderSlot === currentSlot ? 'self-end' : 'self-start'"
-            >
-              <button
-                v-for="emoji in reactionEmojiOptions"
-                :key="`${entry.message.id.toString()}-picker-${emoji}`"
-                class="rounded-full p-1 text-base leading-none transition hover:bg-slate-100"
-                @click.stop="setMessageReaction(entry.message.id, emoji)"
-              >
-                {{ emoji }}
-              </button>
             </div>
           </div>
-        </div>
-      </template>
+
+          <div v-else-if="entry.type === 'declined-call'" class="flex justify-center">
+            <div
+              class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-orange-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm"
+            >
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-500"
+              >
+                <PhoneOff class="h-4 w-4" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
+                <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-orange-500">
+                  Declined call • {{ formatTime(entry.timestamp) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="entry.type === 'canceled-call'" class="flex justify-center">
+            <div
+              class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-slate-300 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm"
+            >
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"
+              >
+                <PhoneOff class="h-4 w-4" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
+                <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                  Canceled call • {{ formatTime(entry.timestamp) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="entry.type === 'missed-call'" class="flex justify-center">
+            <div
+              class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-red-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm"
+            >
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-500"
+              >
+                <PhoneMissed class="h-4 w-4" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
+                <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-red-500">
+                  Missed call • {{ formatTime(entry.timestamp) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="entry.type === 'completed-call'" class="flex justify-center">
+            <div
+              class="flex max-w-[88%] items-center gap-3 rounded-2xl border border-purple-200 bg-white/90 px-4 py-3 text-center shadow-sm backdrop-blur-sm"
+            >
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-50 text-purple-500"
+              >
+                <Phone class="h-4 w-4" />
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-800">{{ entry.callText }}</p>
+                <p class="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-purple-500">
+                  {{ entry.durationText }} • {{ formatTime(entry.timestamp) }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-else
+            class="flex w-full group"
+            :class="entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'"
+          >
+            <div
+              class="flex flex-col gap-1 max-w-[80%] relative"
+              :class="entry.message.senderSlot === currentSlot ? 'items-end' : 'items-start'"
+            >
+              <button
+                v-if="entry.message.senderSlot === currentSlot && !entry.message.isDeleted"
+                @click.stop="deleteMessage(entry.message.id)"
+                class="absolute -left-8 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                title="Delete message"
+              >
+                <Trash2 class="w-4 h-4" />
+              </button>
+
+              <div
+                class="chat-bubble p-2.5 shadow-md transition-all duration-200 hover:shadow-lg"
+                :class="{
+                  'chat-bubble-partner bg-white text-slate-800 rounded-2xl rounded-tl-none border border-slate-200/50':
+                    entry.message.senderSlot !== currentSlot,
+                  'chat-bubble-me bg-gradient-to-br from-[var(--purple-500)] to-[var(--purple-600)] text-white rounded-2xl rounded-tr-none':
+                    entry.message.senderSlot === currentSlot,
+                  'opacity-60 italic text-sm': entry.message.isDeleted,
+                  'px-2.5 py-2 rounded-xl': currentSettings.bubbleStyle === 'Compact Classic',
+                  'backdrop-blur-sm border border-white/40 shadow-lg':
+                    currentSettings.bubbleStyle === 'Soft Glass',
+                }"
+                @click="toggleReactionPicker(entry.message.id)"
+              >
+                <p
+                  v-if="entry.message.text"
+                  class="leading-relaxed break-words"
+                  :class="{
+                    'text-slate-400':
+                      entry.message.isDeleted && entry.message.senderSlot !== currentSlot,
+                  }"
+                  :style="messageTextStyle"
+                >
+                  {{ entry.message.text }}
+                </p>
+                <div
+                  v-if="entry.message.gifUrl && !entry.message.isDeleted"
+                  class="rounded-xl overflow-hidden my-1 border border-black/5"
+                >
+                  <img
+                    :src="entry.message.gifUrl"
+                    class="w-full max-h-60 object-cover cursor-pointer"
+                    @click.stop="openGif(entry.message.gifUrl)"
+                  />
+                </div>
+                <div
+                  class="flex items-center gap-1.5 mt-1 opacity-70"
+                  :class="
+                    entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'
+                  "
+                >
+                  <span class="text-[10px] uppercase font-bold tracking-tighter">{{
+                    formatTime(entry.message.createdAt)
+                  }}</span>
+                  <template v-if="entry.message.senderSlot === currentSlot">
+                    <Check class="w-3.5 h-3.5" />
+                  </template>
+                </div>
+              </div>
+
+              <div
+                v-if="getMessageReactionChips(entry.message.id).length"
+                class="flex flex-wrap items-center gap-1"
+                :class="entry.message.senderSlot === currentSlot ? 'justify-end' : 'justify-start'"
+              >
+                <button
+                  v-for="chip in getMessageReactionChips(entry.message.id)"
+                  :key="`${entry.message.id.toString()}-${chip.emoji}`"
+                  class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition"
+                  :class="
+                    chip.mine
+                      ? 'border-[var(--purple-400)] bg-[var(--purple-50)] text-[var(--purple-700)]'
+                      : 'border-slate-200 bg-white/90 text-slate-600'
+                  "
+                  @click.stop="setMessageReaction(entry.message.id, chip.emoji)"
+                >
+                  <span>{{ chip.emoji }}</span>
+                </button>
+              </div>
+
+              <div
+                v-if="
+                  activeReactionMessageId === entry.message.id.toString() &&
+                  !entry.message.isDeleted
+                "
+                class="mt-1 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2 py-1 shadow-md backdrop-blur-sm"
+                :class="entry.message.senderSlot === currentSlot ? 'self-end' : 'self-start'"
+              >
+                <button
+                  v-for="emoji in reactionEmojiOptions"
+                  :key="`${entry.message.id.toString()}-picker-${emoji}`"
+                  class="rounded-full p-1 text-base leading-none transition hover:bg-slate-100"
+                  @click.stop="setMessageReaction(entry.message.id, emoji)"
+                >
+                  {{ emoji }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
     </main>
 
@@ -331,13 +407,36 @@
     </button>
 
     <!-- Input Bar -->
-    <footer class="z-10 flex shrink-0 items-end gap-2 border-t border-slate-200/60 bg-white/75 px-3 py-2.5 backdrop-blur-sm">
+    <footer
+      class="z-10 flex shrink-0 items-end gap-2 border-t border-slate-200/60 bg-white/75 px-3 py-2.5 backdrop-blur-sm"
+    >
       <!-- Hidden File Inputs -->
-      <input type="file" ref="imageInput" class="hidden" accept="image/*" @change="handleFileSelect($event, 'image')" />
-      <input type="file" ref="videoInput" class="hidden" accept="video/*" @change="handleFileSelect($event, 'video')" />
-      <input type="file" ref="documentInput" class="hidden" accept=".pdf,.doc,.docx,.txt" @change="handleFileSelect($event, 'document')" />
+      <input
+        type="file"
+        ref="imageInput"
+        class="hidden"
+        accept="image/*"
+        @change="handleFileSelect($event, 'image')"
+      />
+      <input
+        type="file"
+        ref="videoInput"
+        class="hidden"
+        accept="video/*"
+        @change="handleFileSelect($event, 'video')"
+      />
+      <input
+        type="file"
+        ref="documentInput"
+        class="hidden"
+        accept=".pdf,.doc,.docx,.txt"
+        @change="handleFileSelect($event, 'document')"
+      />
 
-      <button class="mb-0.5 p-2 text-slate-400 transition-colors hover:text-[var(--purple-500)]" @click="focusInput">
+      <button
+        class="mb-0.5 p-2 text-slate-400 transition-colors hover:text-[var(--purple-500)]"
+        @click="focusInput"
+      >
         <Smile class="w-5 h-5" />
       </button>
       <div class="relative flex-1">
@@ -349,11 +448,14 @@
           @focus="onInputFocus"
           @blur="onInputBlur"
           class="w-full min-h-[38px] max-h-[96px] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl border-none bg-slate-100 px-4 py-2 text-base text-slate-900 outline-none placeholder:text-slate-500 focus:ring-2 focus:ring-[var(--purple-500)]/50"
-          style="font-size: 16px; -webkit-text-size-adjust: 100%;"
+          style="font-size: 16px; -webkit-text-size-adjust: 100%"
           :class="{ 'ring-2 ring-[var(--purple-500)]/50': isFocused }"
           data-placeholder="Type a message..."
         ></div>
-        <button class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 p-1 hover:text-[var(--purple-500)] transition-colors" @click="toggleAttachmentModal">
+        <button
+          class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 p-1 hover:text-[var(--purple-500)] transition-colors"
+          @click="toggleAttachmentModal"
+        >
           <Paperclip class="w-4 h-4" />
         </button>
       </div>
@@ -367,23 +469,20 @@
     </footer>
 
     <!-- Attachment Modal -->
-    <AttachmentModal 
-      v-model="showAttachmentModal"
-      @select="onAttachmentSelect"
-    />
+    <AttachmentModal v-model="showAttachmentModal" @select="onAttachmentSelect" />
 
     <!-- GIF Picker -->
     <div v-if="showGifPicker" class="bg-white border-t border-slate-200 p-3 shadow-inner">
       <div class="flex items-center justify-between mb-2 px-1">
         <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Giphy Search</span>
         <button @click="showGifPicker = false" class="text-slate-400 hover:text-slate-600">
-           <X class="w-4 h-4" />
+          <X class="w-4 h-4" />
         </button>
       </div>
-      <GifPicker 
-        :search-term="searchTerm" 
-        :results="results" 
-        :is-searching="isSearching" 
+      <GifPicker
+        :search-term="searchTerm"
+        :results="results"
+        :is-searching="isSearching"
         :error="error"
         @update:search-term="searchTerm = $event"
         @search="search(searchTerm)"
@@ -408,23 +507,25 @@ import VideoCallView from './VideoCall.vue';
 import VoiceCallView from './VoiceCall.vue';
 import { useGiphy } from '../composables/useGiphy';
 import { useStreamVideo } from '../composables/useStreamVideo';
+import { useNotifications } from '../composables/useNotifications';
+import { useAppHaptics } from '../composables/useAppHaptics';
 import { getWallpaperById } from '../utils/wallpapers';
-import Image2 from '../assets/img/Image2.jpeg';
-import { 
-  ArrowLeft, 
-  Phone, 
+import Image2 from '../assets/img/Image2.webp';
+import {
+  ArrowLeft,
+  Phone,
   PhoneIncoming,
   PhoneOff,
   PhoneMissed,
-  Video, 
-  MoreVertical, 
+  Video,
+  MoreVertical,
   ChevronDown,
-  Smile, 
-  Paperclip, 
+  Smile,
+  Paperclip,
   Send,
   Check,
   X,
-  Trash2
+  Trash2,
 } from 'lucide-vue-next';
 
 // Props
@@ -442,14 +543,14 @@ const identity = computed(() => props.identity);
 
 // Get current session
 const currentSession = computed(() =>
-  chatSessions.value.find((session: any) => 
-    session.sender.toHexString() === identity.value?.toHexString()
+  chatSessions.value.find(
+    (session: any) => session.sender.toHexString() === identity.value?.toHexString()
   )
 );
 
 // Current slot from session
 const currentSlot = computed(() => currentSession.value?.accountSlot || 1);
-const partnerSlot = computed(() => currentSlot.value === 1 ? 2 : 1);
+const partnerSlot = computed(() => (currentSlot.value === 1 ? 2 : 1));
 
 const useOptionalTable = (tableAccessor: unknown) => {
   if (tableAccessor) {
@@ -475,7 +576,7 @@ const [typingStates] = useTable(tables.typingState);
 const [presenceStates] = useTable(tables.presence);
 const [messageReactions] = useTable(tables.messageReaction);
 const [chatPreferences] = useOptionalTable((tables as any).chatPreference);
-const [chatAppearanceRows] = useOptionalTable((tables as any).chatAppearance);
+const [sharedWallpaperRows] = useTable(tables.sharedWallpaper);
 const [callHistoryRows] = useTable(tables.callHistory);
 
 const now = ref(Date.now());
@@ -492,7 +593,7 @@ const deleteMessageReducer = useOptionalReducer((reducers as any).deleteMessage)
 const setMessageReactionReducer = useReducer(reducers.setMessageReaction);
 const updateProfileReducer = useOptionalReducer((reducers as any).updateProfile);
 const updateSettingsReducer = useOptionalReducer((reducers as any).updateSettings);
-const updateWallpaperReducer = useOptionalReducer((reducers as any).updateWallpaper);
+const updateSharedWallpaperReducer = useReducer(reducers.updateSharedWallpaper);
 const logoutReducer = useReducer(reducers.logout);
 const logCallStartedReducer = useReducer(reducers.logCallStarted);
 const logCallEndedReducer = useReducer(reducers.logCallEnded);
@@ -503,12 +604,21 @@ const localVideoRef = ref<HTMLVideoElement | null>(null);
 const remoteVideoRef = ref<HTMLVideoElement | null>(null);
 const remoteAudioRef = ref<HTMLAudioElement | null>(null);
 const stream = useStreamVideo(localVideoRef, remoteVideoRef, remoteAudioRef);
+const {
+  notify,
+  permission: notificationPermission,
+  requestPermission: requestNotificationPermission,
+} = useNotifications();
+const haptics = useAppHaptics();
 const activeOutgoingCallKind = ref<'voice' | 'video' | null>(null);
 const callWasAnswered = ref(false);
 const callDeclinedByPartner = ref(false);
 const isAcceptingIncomingCall = ref(false);
 const lastStableCallMode = ref<'voice' | 'video'>('voice');
 const lastHandledRemoteEndedCallId = ref<string | null>(null);
+const seenMessageIds = ref<Set<string>>(new Set());
+const lastIncomingCallNotifiedKey = ref('');
+const lastCallEventNotifiedKey = ref('');
 const TYPING_IDLE_TIMEOUT_MS = 1200;
 let typingIdleTimer: ReturnType<typeof setTimeout> | null = null;
 const isAtChatBottom = ref(true);
@@ -530,7 +640,9 @@ const showCallToast = (
 ) => {
   if (callToastTimer) clearTimeout(callToastTimer);
   callToast.value = { message, type };
-  callToastTimer = setTimeout(() => { callToast.value = null; }, 3500);
+  callToastTimer = setTimeout(() => {
+    callToast.value = null;
+  }, 3500);
 };
 
 const scrollToBottom = (behavior: ScrollBehavior = 'auto') => {
@@ -567,6 +679,7 @@ const handleChatScroll = () => {
 };
 
 const jumpToBottom = () => {
+  haptics.light();
   unseenBottomEventCount.value = 0;
   isAtChatBottom.value = true;
   isPinnedToLatest.value = true;
@@ -611,25 +724,31 @@ const handleLogout = async () => {
 
 const startVideoCall = () => {
   void (async () => {
+    haptics.medium();
     const slot = currentSlot.value;
     console.log(`[CALL][slot${slot}] startVideoCall — begin`);
     try {
       await ensureStreamConnected();
-      console.log(`[CALL][slot${slot}] startVideoCall — stream connected, partnerOnline=${isPartnerOnline.value}`);
+      console.log(
+        `[CALL][slot${slot}] startVideoCall — stream connected, partnerOnline=${isPartnerOnline.value}`
+      );
       if (!isPartnerOnline.value) {
         console.warn(`[CALL][slot${slot}] startVideoCall — partner offline, logging missed call`);
         await logMissedCallReducer({ kind: 'video' });
         showCallToast(`${partnerName.value} is offline. Marked as missed call.`, 'missed');
+        haptics.warning();
         activeOutgoingCallKind.value = null;
         return;
       }
       await stream.startVideoCall();
       console.log(`[CALL][slot${slot}] startVideoCall — Stream call started, logging to DB`);
       await logCallStartedReducer({ kind: 'video' });
+      haptics.success();
       console.log(`[CALL][slot${slot}] startVideoCall — DB logged, activeOutgoingCallKind=video`);
       activeOutgoingCallKind.value = 'video';
     } catch (error) {
       console.error(`[CALL][slot${slot}] startVideoCall — ERROR:`, error);
+      haptics.error();
       showCallToast(
         error instanceof Error ? error.message : 'Unable to start video call right now.',
         'unavailable'
@@ -640,25 +759,31 @@ const startVideoCall = () => {
 
 const startVoiceCall = () => {
   void (async () => {
+    haptics.medium();
     const slot = currentSlot.value;
     console.log(`[CALL][slot${slot}] startVoiceCall — begin`);
     try {
       await ensureStreamConnected();
-      console.log(`[CALL][slot${slot}] startVoiceCall — stream connected, partnerOnline=${isPartnerOnline.value}`);
+      console.log(
+        `[CALL][slot${slot}] startVoiceCall — stream connected, partnerOnline=${isPartnerOnline.value}`
+      );
       if (!isPartnerOnline.value) {
         console.warn(`[CALL][slot${slot}] startVoiceCall — partner offline, logging missed call`);
         await logMissedCallReducer({ kind: 'voice' });
         showCallToast(`${partnerName.value} is offline. Marked as missed call.`, 'missed');
+        haptics.warning();
         activeOutgoingCallKind.value = null;
         return;
       }
       await stream.startVoiceCall();
       console.log(`[CALL][slot${slot}] startVoiceCall — Stream call started, logging to DB`);
       await logCallStartedReducer({ kind: 'voice' });
+      haptics.success();
       console.log(`[CALL][slot${slot}] startVoiceCall — DB logged, activeOutgoingCallKind=voice`);
       activeOutgoingCallKind.value = 'voice';
     } catch (error) {
       console.error(`[CALL][slot${slot}] startVoiceCall — ERROR:`, error);
+      haptics.error();
       showCallToast(
         error instanceof Error ? error.message : 'Unable to start voice call right now.',
         'unavailable'
@@ -686,9 +811,10 @@ const wallpaperSaveError = ref('');
 // Filter messages for current conversation
 const conversationMessages = computed(() =>
   messages.value
-    .filter((msg: any) =>
-      (msg.senderSlot === currentSlot.value && msg.recipientSlot === partnerSlot.value) ||
-      (msg.senderSlot === partnerSlot.value && msg.recipientSlot === currentSlot.value)
+    .filter(
+      (msg: any) =>
+        (msg.senderSlot === currentSlot.value && msg.recipientSlot === partnerSlot.value) ||
+        (msg.senderSlot === partnerSlot.value && msg.recipientSlot === currentSlot.value)
     )
     .sort((a: any, b: any) => {
       if (a.createdAt.microsSinceUnixEpoch === b.createdAt.microsSinceUnixEpoch) {
@@ -744,7 +870,10 @@ const messageReactionChipsByMessage = computed(() => {
     }
 
     // If this message has an optimistic override, ignore the stale server copy for my own reaction.
-    if (optimisticMyReactionByMessage.value.has(messageKey) && row.reactorSlot === currentSlot.value) {
+    if (
+      optimisticMyReactionByMessage.value.has(messageKey) &&
+      row.reactorSlot === currentSlot.value
+    ) {
       continue;
     }
 
@@ -1042,9 +1171,7 @@ const currentPreference = computed(() =>
   chatPreferences.value.find((row: any) => row.slot === currentSlot.value)
 );
 
-const chatAppearance = computed(() =>
-  chatAppearanceRows.value.find((row: any) => row.id === 1) || chatAppearanceRows.value[0]
-);
+const chatAppearance = computed(() => sharedWallpaperRows.value[0]);
 
 const currentSettings = computed<{
   partnerNickname: string;
@@ -1161,9 +1288,11 @@ const applyStoredWallpaper = (slot?: number) => {
   }
 
   const { idKey, contrastKey } = getWallpaperStorageKeys(slot);
-  const storedWallpaperId = window.localStorage.getItem(idKey) || window.localStorage.getItem(LOCAL_WALLPAPER_ID_KEY);
+  const storedWallpaperId =
+    window.localStorage.getItem(idKey) || window.localStorage.getItem(LOCAL_WALLPAPER_ID_KEY);
   const storedWallpaperContrast =
-    window.localStorage.getItem(contrastKey) || window.localStorage.getItem(LOCAL_WALLPAPER_CONTRAST_KEY);
+    window.localStorage.getItem(contrastKey) ||
+    window.localStorage.getItem(LOCAL_WALLPAPER_CONTRAST_KEY);
 
   if (storedWallpaperId) {
     fallbackWallpaperId.value = storedWallpaperId;
@@ -1175,23 +1304,6 @@ const applyStoredWallpaper = (slot?: number) => {
       fallbackWallpaperContrast.value = Math.max(0, Math.min(100, Math.round(parsedContrast)));
     }
   }
-};
-
-const persistWallpaperLocally = (payload: { wallpaperId: string; wallpaperContrast: number }) => {
-  fallbackWallpaperId.value = payload.wallpaperId;
-  fallbackWallpaperContrast.value = payload.wallpaperContrast;
-
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  const { idKey, contrastKey } = getWallpaperStorageKeys(currentSession.value?.accountSlot);
-  window.localStorage.setItem(idKey, payload.wallpaperId);
-  window.localStorage.setItem(contrastKey, String(payload.wallpaperContrast));
-
-  // Keep generic keys for backwards compatibility/migration.
-  window.localStorage.setItem(LOCAL_WALLPAPER_ID_KEY, payload.wallpaperId);
-  window.localStorage.setItem(LOCAL_WALLPAPER_CONTRAST_KEY, String(payload.wallpaperContrast));
 };
 
 const partnerAccount = computed(() =>
@@ -1247,14 +1359,16 @@ const formatCallDuration = (startedAt: any, endedAt?: any): string => {
   return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
 };
 
-const recentCallHistory = computed<Array<{
-  id: string;
-  direction: 'incoming' | 'outgoing';
-  label: string;
-  when: string;
-  detail: string;
-  status: 'active' | 'completed' | 'missed' | 'declined' | 'canceled';
-}>>(() =>
+const recentCallHistory = computed<
+  Array<{
+    id: string;
+    direction: 'incoming' | 'outgoing';
+    label: string;
+    when: string;
+    detail: string;
+    status: 'active' | 'completed' | 'missed' | 'declined' | 'canceled';
+  }>
+>(() =>
   callHistoryRows.value
     .filter((row: any) => {
       const isBetweenCurrentPair =
@@ -1273,7 +1387,8 @@ const recentCallHistory = computed<Array<{
     })
     .slice(0, 8)
     .map((row: any) => {
-      const status: 'active' | 'completed' | 'missed' | 'declined' | 'canceled' = row.status || 'completed';
+      const status: 'active' | 'completed' | 'missed' | 'declined' | 'canceled' =
+        row.status || 'completed';
       let detail: string;
       if (status === 'missed') {
         detail = 'Missed';
@@ -1284,11 +1399,15 @@ const recentCallHistory = computed<Array<{
       } else if (status === 'active') {
         detail = 'Live now';
       } else {
-        detail = row.endedAt ? `Ended • ${formatCallDuration(row.startedAt, row.endedAt)}` : 'Live now';
+        detail = row.endedAt
+          ? `Ended • ${formatCallDuration(row.startedAt, row.endedAt)}`
+          : 'Live now';
       }
       return {
         id: row.id.toString(),
-        direction: (row.callerSlot === currentSlot.value ? 'outgoing' : 'incoming') as 'incoming' | 'outgoing',
+        direction: (row.callerSlot === currentSlot.value ? 'outgoing' : 'incoming') as
+          | 'incoming'
+          | 'outgoing',
         label: `${row.kind === 'video' ? 'Video' : 'Voice'} call`,
         when: formatCallHistoryTime(row.startedAt),
         detail,
@@ -1298,7 +1417,9 @@ const recentCallHistory = computed<Array<{
 );
 
 const partnerTypingState = computed(() =>
-  typingStates.value.find((ts: any) => ts.slot === partnerSlot.value && ts.targetSlot === currentSlot.value)
+  typingStates.value.find(
+    (ts: any) => ts.slot === partnerSlot.value && ts.targetSlot === currentSlot.value
+  )
 );
 
 const isPartnerTyping = computed(() => partnerTypingState.value?.isTyping || false);
@@ -1361,7 +1482,8 @@ const callStatusLabel = computed(() => {
   if (phase === 'joining') return 'Joining call...';
   if (phase === 'starting') return 'Starting call...';
   if (phase === 'leaving') return 'Ending call...';
-  if (phase === 'joined') return activeCallMode.value === 'video' ? 'Video call live' : 'Voice call live';
+  if (phase === 'joined')
+    return activeCallMode.value === 'video' ? 'Video call live' : 'Voice call live';
 
   return 'Call';
 });
@@ -1369,11 +1491,15 @@ const callStatusLabel = computed(() => {
 const finalizeLoggedOutgoingCall = async () => {
   const slot = currentSlot.value;
   if (!activeOutgoingCallKind.value) {
-    console.log(`[CALL][slot${slot}] finalizeLoggedOutgoingCall — skipped (no activeOutgoingCallKind)`);
+    console.log(
+      `[CALL][slot${slot}] finalizeLoggedOutgoingCall — skipped (no activeOutgoingCallKind)`
+    );
     return;
   }
 
-  console.log(`[CALL][slot${slot}] finalizeLoggedOutgoingCall — logging ENDED to DB kind=${activeOutgoingCallKind.value}`);
+  console.log(
+    `[CALL][slot${slot}] finalizeLoggedOutgoingCall — logging ENDED to DB kind=${activeOutgoingCallKind.value}`
+  );
   try {
     await logCallEndedReducer({ kind: activeOutgoingCallKind.value });
     console.log(`[CALL][slot${slot}] finalizeLoggedOutgoingCall — DB logged`);
@@ -1398,18 +1524,27 @@ const bindRemoteAudio = (element: HTMLAudioElement | null) => {
 
 const acceptIncomingCall = async () => {
   const slot = currentSlot.value;
-  console.log(`[CALL][slot${slot}] acceptIncomingCall — begin phase=${stream.phase.value} locked=${stream.isActionLocked.value}`);
-  if (isAcceptingIncomingCall.value || stream.isActionLocked.value || stream.phase.value !== 'ringing-incoming') {
+  console.log(
+    `[CALL][slot${slot}] acceptIncomingCall — begin phase=${stream.phase.value} locked=${stream.isActionLocked.value}`
+  );
+  if (
+    isAcceptingIncomingCall.value ||
+    stream.isActionLocked.value ||
+    stream.phase.value !== 'ringing-incoming'
+  ) {
     console.warn(`[CALL][slot${slot}] acceptIncomingCall — blocked (locked or wrong phase)`);
     return;
   }
 
   try {
     isAcceptingIncomingCall.value = true;
+    haptics.medium();
     await stream.acceptCall();
+    haptics.success();
     console.log(`[CALL][slot${slot}] acceptIncomingCall — done`);
   } catch (error) {
     console.error(`[CALL][slot${slot}] acceptIncomingCall — ERROR:`, error);
+    haptics.error();
   } finally {
     isAcceptingIncomingCall.value = false;
   }
@@ -1417,7 +1552,9 @@ const acceptIncomingCall = async () => {
 
 const rejectCurrentCall = async () => {
   const slot = currentSlot.value;
-  console.log(`[CALL][slot${slot}] rejectCurrentCall — begin phase=${stream.phase.value} locked=${stream.isActionLocked.value}`);
+  console.log(
+    `[CALL][slot${slot}] rejectCurrentCall — begin phase=${stream.phase.value} locked=${stream.isActionLocked.value}`
+  );
   if (stream.isActionLocked.value) {
     console.warn(`[CALL][slot${slot}] rejectCurrentCall — blocked (action locked)`);
     return;
@@ -1426,17 +1563,24 @@ const rejectCurrentCall = async () => {
   const rejectedKind = activeCallMode.value;
 
   try {
+    haptics.warning();
     await stream.rejectCall();
-    console.log(`[CALL][slot${slot}] rejectCurrentCall — Stream done, logging to DB kind=${rejectedKind}`);
+    console.log(
+      `[CALL][slot${slot}] rejectCurrentCall — Stream done, logging to DB kind=${rejectedKind}`
+    );
     await logMissedCallReducer({ kind: rejectedKind });
+    haptics.nudge();
     console.log(`[CALL][slot${slot}] rejectCurrentCall — DB logged`);
   } catch (error) {
     console.error(`[CALL][slot${slot}] rejectCurrentCall — ERROR:`, error);
+    haptics.error();
   }
 };
 
 const declineIncomingCall = async () => {
-  console.log(`[CALL][slot${currentSlot.value}] declineIncomingCall — delegating to rejectCurrentCall`);
+  console.log(
+    `[CALL][slot${currentSlot.value}] declineIncomingCall — delegating to rejectCurrentCall`
+  );
   await rejectCurrentCall();
 };
 
@@ -1462,7 +1606,13 @@ const getLatestPairCallStatus = (kind: 'voice' | 'video') => {
       return left.startedAt.microsSinceUnixEpoch > right.startedAt.microsSinceUnixEpoch ? -1 : 1;
     })[0];
 
-  return latestRow?.status as 'active' | 'completed' | 'missed' | 'declined' | 'canceled' | undefined;
+  return latestRow?.status as
+    | 'active'
+    | 'completed'
+    | 'missed'
+    | 'declined'
+    | 'canceled'
+    | undefined;
 };
 
 const getLatestPairCallRow = () => {
@@ -1506,10 +1656,13 @@ const endCurrentCall = async () => {
   });
 
   try {
+    haptics.heavy();
     await stream.endCall();
+    haptics.nudge();
     console.log(`[CALL][slot${slot}] endCurrentCall — Stream done`);
   } catch (error) {
     console.error(`[CALL][slot${slot}] endCurrentCall — stream.endCall ERROR:`, error);
+    haptics.error();
   } finally {
     activeOutgoingCallKind.value = null;
     console.log(`[CALL][slot${slot}] endCurrentCall — logging ENDED to DB kind=${callKind}`);
@@ -1521,17 +1674,21 @@ const endCurrentCall = async () => {
 
 const toggleMute = async () => {
   try {
+    haptics.selection();
     await stream.toggleMute();
   } catch (error) {
     console.error('Toggle mute error:', error);
+    haptics.error();
   }
 };
 
 const toggleCamera = async () => {
   try {
+    haptics.selection();
     await stream.toggleCamera();
   } catch (error) {
     console.error('Toggle camera error:', error);
+    haptics.error();
   }
 };
 
@@ -1670,12 +1827,12 @@ const sendTextMessage = async () => {
   }
 
   try {
-    await sendMessageReducer({ 
-      text: messageDraft.value, 
+    await sendMessageReducer({
+      text: messageDraft.value,
       kind: 'text',
-      gifUrl: undefined 
+      gifUrl: undefined,
     });
-    
+
     // Clear the contenteditable div
     messageDraft.value = '';
     if (messageInput.value) {
@@ -1686,7 +1843,7 @@ const sendTextMessage = async () => {
       typingIdleTimer = null;
     }
     await clearTypingState();
-    
+
     // Scroll to bottom after sending
     await nextTick();
     scrollToBottom();
@@ -1699,7 +1856,7 @@ const handleInput = () => {
   if (messageInput.value) {
     messageDraft.value = messageInput.value.textContent || '';
   }
-  
+
   // Handle typing indicator
   if (messageDraft.value.trim().length > 0) {
     void setTypingReducer();
@@ -1716,9 +1873,12 @@ const handleInput = () => {
 const deleteMessage = async (id: bigint) => {
   if (confirm('Are you sure you want to delete this message?')) {
     try {
+      haptics.warning();
       await deleteMessageReducer({ messageId: id });
+      haptics.nudge();
     } catch (e) {
       console.error('Delete message error:', e);
+      haptics.error();
     }
   }
 };
@@ -1775,6 +1935,7 @@ const syncViewportForKeyboard = () => {
 };
 
 const openSettings = () => {
+  haptics.light();
   profileSaveError.value = '';
   showSettings.value = true;
 };
@@ -1889,11 +2050,8 @@ const saveWallpaper = async (payload: { wallpaperId: string; wallpaperContrast: 
     wallpaperContrast: Math.max(0, Math.min(100, Math.round(payload.wallpaperContrast))),
   };
 
-  // Persist immediately so wallpaper changes survive even when optional server reducers are unavailable.
-  persistWallpaperLocally(normalizedPayload);
-
   try {
-    await updateWallpaperReducer(normalizedPayload);
+    await updateSharedWallpaperReducer(normalizedPayload);
   } catch (error) {
     wallpaperSaveError.value =
       error instanceof Error ? error.message : 'Failed to save wallpaper. Please try again.';
@@ -1905,7 +2063,7 @@ const saveWallpaper = async (payload: { wallpaperId: string; wallpaperContrast: 
 const toggleGifPicker = () => {
   showGifPicker.value = !showGifPicker.value;
   activeReactionMessageId.value = null;
-  
+
   // Blur input when opening GIF picker
   if (showGifPicker.value && messageInput.value) {
     messageInput.value.blur();
@@ -1937,8 +2095,10 @@ const handleFileSelect = (event: Event, type: string) => {
     const file = files[0];
     // In a real app, you would upload this to a storage provider (S3, Cloudinary, etc.)
     // and then send the URL via SpacetimeDB. For now, we'll show a preview message.
-    alert(`Selected ${type}: ${file.name}. \n\nNote: File uploading to SpacetimeDB requires a storage bucket (S3/Cloudinary). This will be hooked up in the next step!`);
-    
+    alert(
+      `Selected ${type}: ${file.name}. \n\nNote: File uploading to SpacetimeDB requires a storage bucket (S3/Cloudinary). This will be hooked up in the next step!`
+    );
+
     // Reset the input so the same file can be selected again
     target.value = '';
   }
@@ -1946,15 +2106,15 @@ const handleFileSelect = (event: Event, type: string) => {
 
 const onGifSend = async (gifUrl: string) => {
   try {
-    await sendMessageReducer({ 
-      text: '', 
+    await sendMessageReducer({
+      text: '',
       kind: 'gif',
-      gifUrl: gifUrl 
+      gifUrl: gifUrl,
     });
     showGifPicker.value = false;
     clearResults();
     await clearTypingState();
-    
+
     // Scroll to bottom after sending
     await nextTick();
     scrollToBottom();
@@ -1966,6 +2126,16 @@ const onGifSend = async (gifUrl: string) => {
 onMounted(() => {
   applyStoredPartnerNickname(currentSession.value?.accountSlot);
   applyStoredWallpaper(currentSession.value?.accountSlot);
+
+  // Seed known message IDs so historical messages don't fire notifications
+  for (const msg of messages.value) {
+    seenMessageIds.value.add(msg.id.toString());
+  }
+
+  // Request notification permission automatically if not yet decided
+  if (notificationPermission.value === 'default') {
+    void requestNotificationPermission();
+  }
 
   syncViewportForKeyboard();
   if (window.visualViewport) {
@@ -1993,41 +2163,35 @@ watch(
   }
 );
 
-watch(
-  timelineEventToken,
-  async (nextToken, previousToken) => {
-    if (!nextToken) {
-      lastTimelineToken.value = nextToken;
-      return;
-    }
-
-    await nextTick();
-
-    const nearBottom = isNearChatBottom();
-    const nextCount = conversationTimelineWithDividers.value.length;
-    const previousCount = previousToken ? previousToken.split('|').filter(Boolean).length : 0;
-
-    if (isPinnedToLatest.value || nearBottom) {
-      scrollToBottom();
-      unseenBottomEventCount.value = 0;
-      isAtChatBottom.value = true;
-      isPinnedToLatest.value = true;
-      lastTimelineToken.value = nextToken;
-      return;
-    }
-
-    const addedCount = Math.max(0, nextCount - previousCount);
-    unseenBottomEventCount.value += addedCount > 0 ? addedCount : 1;
-    isAtChatBottom.value = false;
+watch(timelineEventToken, async (nextToken, previousToken) => {
+  if (!nextToken) {
     lastTimelineToken.value = nextToken;
+    return;
   }
-);
+
+  await nextTick();
+
+  const nearBottom = isNearChatBottom();
+  const nextCount = conversationTimelineWithDividers.value.length;
+  const previousCount = previousToken ? previousToken.split('|').filter(Boolean).length : 0;
+
+  if (isPinnedToLatest.value || nearBottom) {
+    scrollToBottom();
+    unseenBottomEventCount.value = 0;
+    isAtChatBottom.value = true;
+    isPinnedToLatest.value = true;
+    lastTimelineToken.value = nextToken;
+    return;
+  }
+
+  const addedCount = Math.max(0, nextCount - previousCount);
+  unseenBottomEventCount.value += addedCount > 0 ? addedCount : 1;
+  isAtChatBottom.value = false;
+  lastTimelineToken.value = nextToken;
+});
 
 watch(
-  [
-    () => currentSession.value?.accountSlot,
-    () => currentAccount.value?.name,
-  ],
+  [() => currentSession.value?.accountSlot, () => currentAccount.value?.name],
   async ([slot, accountName]) => {
     if (slot !== 1 && slot !== 2) {
       if (stream.isConnected.value) {
@@ -2169,7 +2333,9 @@ watch(
     }
 
     const slot = currentSlot.value;
-    console.log(`[CALL][slot${slot}] partner-declined watcher — partner declined ${kind} call, ending immediately`);
+    console.log(
+      `[CALL][slot${slot}] partner-declined watcher — partner declined ${kind} call, ending immediately`
+    );
 
     // Partner declined — immediately dismiss the ringing UI before endCall transitions
     // through 'leaving', which would briefly re-show the overlay.
@@ -2236,6 +2402,72 @@ watch(
   }
 );
 
+// ── Notifications ────────────────────────────────────────────────────────────
+
+// New incoming message notification
+watch(
+  messages,
+  (nextMessages) => {
+    if (!currentSettings.value.messageAlerts) return;
+    for (const msg of nextMessages) {
+      const key = msg.id.toString();
+      if (seenMessageIds.value.has(key)) continue;
+      seenMessageIds.value.add(key);
+      // Only notify for messages addressed to us from the partner
+      if (msg.senderSlot !== partnerSlot.value || msg.recipientSlot !== currentSlot.value) continue;
+      const senderName = partnerName.value || 'Partner';
+      const body = msg.kind === 'gif' ? `${senderName} sent a GIF 🖼️` : msg.text || 'New message';
+      notify(`💬 ${senderName}`, body);
+    }
+  },
+  { deep: true }
+);
+
+// Incoming call notification
+watch(
+  () => `${stream.phase.value}:${stream.currentCall.value?.cid ?? ''}`,
+  (nextKey) => {
+    if (!currentSettings.value.callAlerts) return;
+    if (stream.phase.value !== 'ringing-incoming') return;
+    if (nextKey === lastIncomingCallNotifiedKey.value) return;
+    lastIncomingCallNotifiedKey.value = nextKey;
+    notify('📞 Incoming call', `${partnerName.value || 'Partner'} is calling you.`);
+  }
+);
+
+// Also catch call.ring from the client-level event for redundancy (fires before phase propagates)
+watch(
+  () => {
+    const ev = stream.lastClientEvent.value;
+    return ev?.type === 'call.ring' ? `call.ring:${(ev as any).call_cid ?? ''}` : '';
+  },
+  (nextKey) => {
+    if (!currentSettings.value.callAlerts || !nextKey) return;
+    if (nextKey === lastIncomingCallNotifiedKey.value) return;
+    lastIncomingCallNotifiedKey.value = nextKey;
+    notify('📞 Incoming call', `${partnerName.value || 'Partner'} is calling you.`);
+  }
+);
+
+// Call event notifications (rejected / ended by partner)
+watch(
+  () =>
+    stream.lastCallEvent.value
+      ? `${stream.lastCallEvent.value.type}:${stream.lastCallEvent.value.call_cid ?? ''}`
+      : '',
+  (nextKey) => {
+    if (!currentSettings.value.callAlerts) return;
+    if (!nextKey || nextKey === lastCallEventNotifiedKey.value) return;
+    lastCallEventNotifiedKey.value = nextKey;
+    const eventType = stream.lastCallEvent.value?.type;
+    if (eventType === 'call.rejected') {
+      notify('Call declined', `${partnerName.value || 'Partner'} declined your call.`);
+    } else if (eventType === 'call.ended') {
+      notify('Call ended', `${partnerName.value || 'Partner'} ended the call.`);
+    }
+  }
+);
+
 onBeforeUnmount(() => {
   if (window.visualViewport) {
     window.visualViewport.removeEventListener('resize', syncViewportForKeyboard);
@@ -2267,7 +2499,9 @@ onBeforeUnmount(() => {
 /* Incoming call banner */
 .banner-slide-enter-active,
 .banner-slide-leave-active {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.25s ease;
 }
 .banner-slide-enter-from,
 .banner-slide-leave-to {
@@ -2288,7 +2522,7 @@ onBeforeUnmount(() => {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0,0,0,0.1);
+  background: rgba(0, 0, 0, 0.1);
   border-radius: 10px;
 }
 

@@ -1,7 +1,11 @@
 <template>
-  <div class="relative mx-auto h-[100dvh] w-full max-w-md overflow-hidden border-x border-slate-200 bg-white shadow-2xl">
+  <div
+    class="relative mx-auto h-[100dvh] w-full max-w-none overflow-hidden border-x-0 border-slate-200 bg-white shadow-none md:max-w-md md:border-x md:shadow-2xl"
+  >
     <div class="absolute inset-x-0 top-0 z-30 bg-white/90 px-3 py-2 backdrop-blur">
-      <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+      <div
+        class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500"
+      >
         <span>Two-Person Private Chat</span>
         <span>{{ conn.isActive ? 'SpacetimeDB Connected' : 'SpacetimeDB Offline' }}</span>
       </div>

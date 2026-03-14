@@ -10,15 +10,18 @@ export default defineNuxtConfig({
       meta: [
         {
           name: 'viewport',
-          content: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
+          content:
+            'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
         },
+        { name: 'theme-color', content: '#a855f7' },
       ],
       link: [
         {
           rel: 'icon',
-          type: 'image/png',
-          href: '/favicon-round.png',
+          type: 'image/webp',
+          href: '/favicon.webp',
         },
+        { rel: 'apple-touch-icon', href: '/favicon-192.webp' },
       ],
     },
   },
@@ -34,7 +37,42 @@ export default defineNuxtConfig({
   devServer: {
     port: 5173,
   },
-  modules: ['@nuxt/eslint'],
+  modules: ['@nuxt/eslint', '@vite-pwa/nuxt'],
+  pwa: {
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'DACE',
+      short_name: 'DACE',
+      description: 'Private two-person chat and calling app.',
+      theme_color: '#a855f7',
+      background_color: '#ffffff',
+      display: 'standalone',
+      start_url: '/',
+      scope: '/',
+      icons: [
+        {
+          src: '/favicon-192.webp',
+          sizes: '192x192',
+          type: 'image/webp',
+          purpose: 'any',
+        },
+        {
+          src: '/favicon-512.webp',
+          sizes: '512x512',
+          type: 'image/webp',
+          purpose: 'any maskable',
+        },
+      ],
+    },
+    workbox: {
+      navigateFallback: '/',
+      globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+    },
+    devOptions: {
+      enabled: true,
+      type: 'module',
+    },
+  },
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],

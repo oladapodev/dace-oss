@@ -45,6 +45,7 @@ import LogoutReducer from "./logout_reducer";
 import SendMessageReducer from "./send_message_reducer";
 import SetMessageReactionReducer from "./set_message_reaction_reducer";
 import SetTypingReducer from "./set_typing_reducer";
+import UpdateSharedWallpaperReducer from "./update_shared_wallpaper_reducer";
 
 // Import all procedure arg schemas
 
@@ -55,6 +56,7 @@ import ChatSessionRow from "./chat_session_table";
 import MessageRow from "./message_table";
 import MessageReactionRow from "./message_reaction_table";
 import PresenceRow from "./presence_table";
+import SharedWallpaperRow from "./shared_wallpaper_table";
 import TypingStateRow from "./typing_state_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -131,6 +133,17 @@ const tablesSchema = __schema({
       { name: 'presence_slot_key', constraint: 'unique', columns: ['slot'] },
     ],
   }, PresenceRow),
+  sharedWallpaper: __table({
+    name: 'shared_wallpaper',
+    indexes: [
+      { name: 'id', algorithm: 'btree', columns: [
+        'id',
+      ] },
+    ],
+    constraints: [
+      { name: 'shared_wallpaper_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, SharedWallpaperRow),
   typingState: __table({
     name: 'typing_state',
     indexes: [
@@ -157,6 +170,7 @@ const reducersSchema = __reducers(
   __reducerSchema("send_message", SendMessageReducer),
   __reducerSchema("set_message_reaction", SetMessageReactionReducer),
   __reducerSchema("set_typing", SetTypingReducer),
+  __reducerSchema("update_shared_wallpaper", UpdateSharedWallpaperReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

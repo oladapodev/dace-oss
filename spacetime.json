@@ -3,6 +3,6 @@
     "run": "bun run dev"
   },
   "module-path": "./spacetimedb",
-  "database": "your-love-chat",
-  "server": "local"
+  "database": "dace",
+  "server": "maincloud"
 }

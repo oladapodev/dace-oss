@@ -85,6 +85,16 @@ const spacetimedb = schema({
       endedAt: t.timestamp().optional(),
     }
   ),
+
+  sharedWallpaper: table(
+    { public: true },
+    {
+      id: t.u64().primaryKey(),
+      wallpaperId: t.string(),
+      wallpaperContrast: t.u8(),
+      updatedAt: t.timestamp(),
+    }
+  ),
 });
 
 export default spacetimedb;
@@ -196,7 +206,8 @@ function findLatestActiveCall(
     if (
       !latest ||
       row.startedAt.microsSinceUnixEpoch > latest.startedAt.microsSinceUnixEpoch ||
-      (row.startedAt.microsSinceUnixEpoch === latest.startedAt.microsSinceUnixEpoch && row.id > latest.id)
+      (row.startedAt.microsSinceUnixEpoch === latest.startedAt.microsSinceUnixEpoch &&
+        row.id > latest.id)
     ) {
       latest = row;
     }
@@ -261,6 +272,13 @@ export const bootstrap_chat = spacetimedb.reducer(
       slot: SECOND_SLOT,
       targetSlot: FIRST_SLOT,
       isTyping: false,
+      updatedAt: ctx.timestamp,
+    });
+
+    ctx.db.sharedWallpaper.insert({
+      id: 1n,
+      wallpaperId: 'image-2',
+      wallpaperContrast: 68,
       updatedAt: ctx.timestamp,
     });
 
@@ -446,12 +464,7 @@ export const log_call_ended = spacetimedb.reducer({ kind: t.string() }, (ctx, { 
   const session = requireSession(ctx);
   const normalizedKind = assertCallKind(kind);
   const recipientSlot = getPartnerSlot(session.accountSlot);
-  const activeCall = findLatestActiveCall(
-    ctx,
-    session.accountSlot,
-    recipientSlot,
-    normalizedKind
-  );
+  const activeCall = findLatestActiveCall(ctx, session.accountSlot, recipientSlot, normalizedKind);
 
   if (activeCall) {
     ctx.db.callHistory.id.update({
@@ -477,12 +490,7 @@ export const log_call_canceled = spacetimedb.reducer({ kind: t.string() }, (ctx,
   const session = requireSession(ctx);
   const normalizedKind = assertCallKind(kind);
   const recipientSlot = getPartnerSlot(session.accountSlot);
-  const activeCall = findLatestActiveCall(
-    ctx,
-    session.accountSlot,
-    recipientSlot,
-    normalizedKind
-  );
+  const activeCall = findLatestActiveCall(ctx, session.accountSlot, recipientSlot, normalizedKind);
 
   if (activeCall) {
     ctx.db.callHistory.id.update({
@@ -508,12 +516,7 @@ export const log_missed_call = spacetimedb.reducer({ kind: t.string() }, (ctx, {
   const session = requireSession(ctx);
   const normalizedKind = assertCallKind(kind);
   const recipientSlot = getPartnerSlot(session.accountSlot);
-  const activeCall = findLatestActiveCall(
-    ctx,
-    session.accountSlot,
-    recipientSlot,
-    normalizedKind
-  );
+  const activeCall = findLatestActiveCall(ctx, session.accountSlot, recipientSlot, normalizedKind);
 
   if (activeCall) {
     ctx.db.callHistory.id.update({
@@ -534,6 +537,34 @@ export const log_missed_call = spacetimedb.reducer({ kind: t.string() }, (ctx, {
     endedAt: ctx.timestamp,
   });
 });
+
+export const update_shared_wallpaper = spacetimedb.reducer(
+  {
+    wallpaperId: t.string(),
+    wallpaperContrast: t.u8(),
+  },
+  (ctx, { wallpaperId, wallpaperContrast }) => {
+    requireSession(ctx);
+    const trimmedId = wallpaperId.trim();
+    if (!trimmedId) throw new SenderError('wallpaperId is required');
+    const existing = ctx.db.sharedWallpaper.id.find(1n);
+    if (existing) {
+      ctx.db.sharedWallpaper.id.update({
+        ...existing,
+        wallpaperId: trimmedId,
+        wallpaperContrast,
+        updatedAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.sharedWallpaper.insert({
+        id: 1n,
+        wallpaperId: trimmedId,
+        wallpaperContrast,
+        updatedAt: ctx.timestamp,
+      });
+    }
+  }
+);
 
 export const onConnect = spacetimedb.clientConnected((ctx) => {
   console.info(`Client connected: ${ctx.sender.toHexString()}`);

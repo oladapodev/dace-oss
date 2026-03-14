@@ -28,7 +28,7 @@ yarn-error.log*
 .env*.local
 .env
 spacetime.local.json
-
+.env.local
 # Nuxt build artifacts
 .nuxt/
 .output/
@@ -43,3 +43,10 @@ spacetimedb/node_modules/
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Agent/skills local artifacts
+.agents/
+skills-lock.json
+AGENT.md
+AGENTS.md
+CLAUDE.md

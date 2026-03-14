@@ -4,16 +4,14 @@ export type ChatWallpaper = {
   thumbnail: string;
 };
 
-const image1 = new URL('../assets/img/Imag1.jpeg', import.meta.url).href;
-const image2 = new URL('../assets/img/Image2.jpeg', import.meta.url).href;
-const image3 = new URL('../assets/img/Image3.jpeg', import.meta.url).href;
-const image4 = new URL('../assets/img/Image4.jpeg', import.meta.url).href;
-const image5 = new URL('../assets/img/Image5.jpeg', import.meta.url).href;
-const image6 = new URL('../assets/img/Image6.jpeg', import.meta.url).href;
-const image7 = new URL('../assets/img/Image7.jpeg', import.meta.url).href;
+const image2 = new URL('../assets/img/Image2.webp', import.meta.url).href;
+const image3 = new URL('../assets/img/Image3.webp', import.meta.url).href;
+const image4 = new URL('../assets/img/Image4.webp', import.meta.url).href;
+const image5 = new URL('../assets/img/Image5.webp', import.meta.url).href;
+const image6 = new URL('../assets/img/Image6.webp', import.meta.url).href;
+const image7 = new URL('../assets/img/Image7.webp', import.meta.url).href;
 
 const wallpapers: ChatWallpaper[] = [
-  { id: 'image-1', name: 'Dreamscape I', thumbnail: image1 },
   { id: 'image-2', name: 'Dreamscape II', thumbnail: image2 },
   { id: 'image-3', name: 'Dreamscape III', thumbnail: image3 },
   { id: 'image-4', name: 'Dreamscape IV', thumbnail: image4 },
@@ -23,7 +21,7 @@ const wallpapers: ChatWallpaper[] = [
 ];
 
 const legacyWallpaperToImageId: Record<string, string> = {
-  'sunset-palms': 'image-1',
+  'sunset-palms': 'image-2',
   'city-rain': 'image-2',
   'rose-dawn': 'image-3',
   'mint-glow': 'image-4',

@@ -1,10 +1,16 @@
 <template>
-  <div class="relative mx-auto flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-white font-['Rethink_Sans'] shadow-2xl">
-    <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-rose-50 via-white to-purple-50"></div>
+  <div
+    class="relative mx-auto flex h-[100dvh] w-full max-w-none flex-col overflow-hidden bg-white font-['Rethink_Sans'] shadow-none md:max-w-md md:shadow-2xl"
+  >
+    <div
+      class="pointer-events-none absolute inset-0 bg-gradient-to-b from-rose-50 via-white to-purple-50"
+    ></div>
 
     <header class="relative z-10 flex items-center justify-center px-5 pb-4 pt-6">
       <div class="text-center">
-        <p class="mb-3 text-sm font-semibold uppercase tracking-[0.32em] text-[var(--purple-600)]">The</p>
+        <p class="mb-3 text-sm font-semibold uppercase tracking-[0.32em] text-[var(--purple-600)]">
+          The
+        </p>
         <div class="flex gap-1.5">
           <span
             v-for="(letter, index) in 'DACE'"
@@ -19,19 +25,26 @@
     </header>
 
     <main class="relative z-10 min-h-0 flex-1 px-5 pb-4">
-      <div class="relative h-full overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl">
+      <div
+        class="relative h-full overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl"
+      >
         <div class="flex h-full transition-transform duration-300" :style="trackStyle">
-          <article v-for="(item, index) in carouselItems" :key="item.id" class="relative h-full w-full shrink-0">
+          <article
+            v-for="(item, index) in carouselItems"
+            :key="item.id"
+            class="relative h-full w-full shrink-0"
+          >
             <img
               :src="item.image"
               :alt="`Carousel image ${index + 1}`"
               class="h-full w-full object-cover"
               @error="onCarouselImageError"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent"></div>
+            <div
+              class="absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent"
+            ></div>
           </article>
         </div>
-
       </div>
     </main>
 
@@ -58,20 +71,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
-import Image1 from '../assets/img/Imag1.jpeg';
-import Image2 from '../assets/img/Image2.jpeg';
-import Image3 from '../assets/img/Image3.jpeg';
-import Image4 from '../assets/img/Image4.jpeg';
-import Image5 from '../assets/img/Image5.jpeg';
-import Image6 from '../assets/img/Image6.jpeg';
-import Image7 from '../assets/img/Image7.jpeg';
+import Image2 from '../assets/img/Image2.webp';
+import Image3 from '../assets/img/Image3.webp';
+import Image4 from '../assets/img/Image4.webp';
+import Image5 from '../assets/img/Image5.webp';
+import Image6 from '../assets/img/Image6.webp';
+import Image7 from '../assets/img/Image7.webp';
 
 const emit = defineEmits<{
   continue: [];
 }>();
 
 const carouselItems = ref([
-  { id: 'image-1', image: Image1 },
   { id: 'image-2', image: Image2 },
   { id: 'image-3', image: Image3 },
   { id: 'image-4', image: Image4 },

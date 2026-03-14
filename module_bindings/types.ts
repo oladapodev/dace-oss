@@ -68,6 +68,14 @@ export const Presence = __t.object("Presence", {
 });
 export type Presence = __Infer<typeof Presence>;
 
+export const SharedWallpaper = __t.object("SharedWallpaper", {
+  id: __t.u64(),
+  wallpaperId: __t.string(),
+  wallpaperContrast: __t.u8(),
+  updatedAt: __t.timestamp(),
+});
+export type SharedWallpaper = __Infer<typeof SharedWallpaper>;
+
 export const TypingState = __t.object("TypingState", {
   slot: __t.u8(),
   targetSlot: __t.u8(),

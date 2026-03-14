@@ -17,6 +17,7 @@ import LogoutReducer from "../logout_reducer";
 import SendMessageReducer from "../send_message_reducer";
 import SetMessageReactionReducer from "../set_message_reaction_reducer";
 import SetTypingReducer from "../set_typing_reducer";
+import UpdateSharedWallpaperReducer from "../update_shared_wallpaper_reducer";
 
 export type BootstrapChatParams = __Infer<typeof BootstrapChatReducer>;
 export type ClearTypingParams = __Infer<typeof ClearTypingReducer>;
@@ -29,4 +30,5 @@ export type LogoutParams = __Infer<typeof LogoutReducer>;
 export type SendMessageParams = __Infer<typeof SendMessageReducer>;
 export type SetMessageReactionParams = __Infer<typeof SetMessageReactionReducer>;
 export type SetTypingParams = __Infer<typeof SetTypingReducer>;
+export type UpdateSharedWallpaperParams = __Infer<typeof UpdateSharedWallpaperReducer>;
 
