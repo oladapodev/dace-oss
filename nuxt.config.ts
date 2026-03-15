@@ -1,30 +1,35 @@
 import tailwindcss from '@tailwindcss/vite';
 
+const appName = 'DACE';
+const appTagline = 'DACE: DAvid & graCE private chat and calling app.';
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
   telemetry: false,
   ssr: true,
   app: {
     head: {
-      title: 'DACE',
+      title: appName,
       meta: [
         {
           name: 'viewport',
           content:
             'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
         },
-        { name: 'description', content: 'Private two-person chat and calling app.' },
+        { name: 'description', content: appTagline },
         { name: 'theme-color', content: '#a855f7' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:title', content: 'DACE' },
-        { property: 'og:description', content: 'Private two-person chat and calling app.' },
+        { property: 'og:site_name', content: appName },
+        { property: 'og:title', content: appName },
+        { property: 'og:description', content: appTagline },
         { property: 'og:image', content: '/og-preview.jpg' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'DACE' },
-        { name: 'twitter:description', content: 'Private two-person chat and calling app.' },
-        { name: 'twitter:image', content: '/og-preview.jpg' },
+        { name: 'twitter:title', content: appName },
+        { name: 'twitter:description', content: appTagline },
+        { name: 'twitter:image', content: '/og-preview-twitter.jpg' },
+        { name: 'twitter:image:alt', content: appTagline },
       ],
       link: [
         {
@@ -75,9 +80,9 @@ export default defineNuxtConfig({
   pwa: {
     registerType: 'autoUpdate',
     manifest: {
-      name: 'DACE',
+      name: appName,
       short_name: 'DACE',
-      description: 'Private two-person chat and calling app.',
+      description: appTagline,
       theme_color: '#a855f7',
       background_color: '#ffffff',
       display: 'standalone',
