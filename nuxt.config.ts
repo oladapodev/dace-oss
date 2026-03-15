@@ -2,6 +2,9 @@ import tailwindcss from '@tailwindcss/vite';
 
 const appName = 'DACE';
 const appTagline = 'DACE: DAvid & graCE private chat and calling app.';
+const siteUrl = 'https://dace.lol';
+const ogImageUrl = `${siteUrl}/og-preview.jpg`;
+const twitterImageUrl = `${siteUrl}/og-preview-twitter.jpg`;
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
@@ -19,19 +22,23 @@ export default defineNuxtConfig({
         { name: 'description', content: appTagline },
         { name: 'theme-color', content: '#a855f7' },
         { property: 'og:type', content: 'website' },
+        { property: 'og:url', content: siteUrl },
         { property: 'og:site_name', content: appName },
         { property: 'og:title', content: appName },
         { property: 'og:description', content: appTagline },
-        { property: 'og:image', content: '/og-preview.jpg' },
+        { property: 'og:image', content: ogImageUrl },
+        { property: 'og:image:secure_url', content: ogImageUrl },
+        { property: 'og:image:type', content: 'image/jpeg' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:title', content: appName },
         { name: 'twitter:description', content: appTagline },
-        { name: 'twitter:image', content: '/og-preview-twitter.jpg' },
+        { name: 'twitter:image', content: twitterImageUrl },
         { name: 'twitter:image:alt', content: appTagline },
       ],
       link: [
+        { rel: 'canonical', href: siteUrl },
         {
           rel: 'icon',
           type: 'image/webp',
