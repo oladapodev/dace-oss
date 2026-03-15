@@ -13,7 +13,18 @@ export default defineNuxtConfig({
           content:
             'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
         },
+        { name: 'description', content: 'Private two-person chat and calling app.' },
         { name: 'theme-color', content: '#a855f7' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: 'DACE' },
+        { property: 'og:description', content: 'Private two-person chat and calling app.' },
+        { property: 'og:image', content: '/og-preview.jpg' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: 'DACE' },
+        { name: 'twitter:description', content: 'Private two-person chat and calling app.' },
+        { name: 'twitter:image', content: '/og-preview.jpg' },
       ],
       link: [
         {
