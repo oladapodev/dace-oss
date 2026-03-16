@@ -73,8 +73,7 @@ function canUseLocalControlPlaneStore(event: H3Event): boolean {
 }
 
 function buildLocalDevelopmentDatabaseName(event: H3Event, subdomain: string): string {
-  const configured = String(useRuntimeConfig(event).public.defaultSpacetimeDbName || '').trim();
-  return configured || buildDatabaseName(subdomain);
+  return buildDatabaseName(subdomain);
 }
 
 function getProvisionedDatabaseName(event: H3Event, subdomain: string): string {
@@ -117,6 +116,45 @@ async function writeLocalControlPlaneStore(store: LocalControlPlaneStore): Promi
   const storePath = await getLocalControlPlaneStorePath();
   await mkdir(dirname(storePath), { recursive: true });
   await writeFile(storePath, JSON.stringify(store, null, 2), 'utf8');
+}
+
+function normalizeLocalTenantRow(event: H3Event, tenant: ControlPlaneTenantRow): ControlPlaneTenantRow {
+  const configuredDefault = String(useRuntimeConfig(event).public.defaultSpacetimeDbName || '').trim();
+  const expectedDatabaseName = buildDatabaseName(tenant.subdomain);
+
+  if (
+    tenant.database_name &&
+    tenant.database_name !== configuredDefault &&
+    tenant.database_name !== 'dace'
+  ) {
+    return tenant;
+  }
+
+  return {
+    ...tenant,
+    database_name: expectedDatabaseName,
+  };
+}
+
+async function readLocalControlPlaneStoreForEvent(event: H3Event): Promise<LocalControlPlaneStore> {
+  const store = await readLocalControlPlaneStore();
+  let changed = false;
+
+  const tenants = store.tenants.map((tenant) => {
+    const normalized = normalizeLocalTenantRow(event, tenant);
+    if (normalized.database_name !== tenant.database_name) {
+      changed = true;
+    }
+    return normalized;
+  });
+
+  if (!changed) {
+    return store;
+  }
+
+  const normalizedStore = { tenants };
+  await writeLocalControlPlaneStore(normalizedStore);
+  return normalizedStore;
 }
 
 function getDbBinding(event: H3Event): D1DatabaseLike {
@@ -273,7 +311,7 @@ export async function findTenantByOwnerSubject(
   ownerSubject: string
 ): Promise<TenantRecord | null> {
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     const row = store.tenants.find((tenant) => tenant.owner_subject === ownerSubject) ?? null;
     return mapTenantRow(row);
   }
@@ -294,7 +332,7 @@ export async function findLegacyTenantByOwnerEmail(
   }
 
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     const row =
       store.tenants.find(
         (tenant) =>
@@ -330,7 +368,7 @@ export async function claimLegacyTenantByOwnerEmail(
   }
 
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     const match =
       store.tenants.find(
         (tenant) =>
@@ -391,7 +429,7 @@ export async function findTenantBySubdomain(
   subdomain: string
 ): Promise<TenantRecord | null> {
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     const row = store.tenants.find((tenant) => tenant.subdomain === subdomain) ?? null;
     return mapTenantRow(row);
   }
@@ -431,13 +469,14 @@ async function upsertPendingTenant(
   mode: ProvisioningMode
 ): Promise<void> {
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
 
     if (mode === 'retry_failed') {
       store.tenants = store.tenants.map((tenant) =>
         tenant.owner_subject === input.ownerSubject
           ? {
               ...tenant,
+              database_name: getProvisionedDatabaseName(event, input.subdomain),
               status: 'pending',
               provisioning_error: null,
               first_name: input.firstName,
@@ -516,7 +555,7 @@ async function updateTenantStatus(
   provisioningError?: string
 ): Promise<void> {
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     store.tenants = store.tenants.map((tenant) =>
       tenant.subdomain === subdomain
         ? {
@@ -572,7 +611,7 @@ async function assertProvisioningAllowed(
   }
 
   if (canUseLocalControlPlaneStore(event)) {
-    const store = await readLocalControlPlaneStore();
+    const store = await readLocalControlPlaneStoreForEvent(event);
     const existingTenant = store.tenants.find((tenant) => tenant.owner_subject === input.ownerSubject);
     if (existingTenant) {
       if (existingTenant.status === 'failed') {
