@@ -1,5 +1,5 @@
 import { defineEventHandler } from 'h3';
-import { findTenantByOwnerSubject } from '../../utils/control-plane';
+import { findTenantByOwnerIdentity } from '../../utils/control-plane';
 import { getControlPlaneSession } from '../../utils/control-plane-session';
 import { buildTenantUrl } from '../../utils/host';
 
@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     };
   }
 
-  const tenant = await findTenantByOwnerSubject(event, session.subject);
+  const tenant = await findTenantByOwnerIdentity(event, session.subject, session.email);
   return {
     authenticated: true,
     loginPath: '/api/auth/google/start',

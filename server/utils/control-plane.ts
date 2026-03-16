@@ -279,6 +279,77 @@ export async function findTenantByOwnerSubject(
   return mapTenantRow(row);
 }
 
+async function claimTenantByOwnerEmail(
+  event: H3Event,
+  ownerSubject: string,
+  ownerEmail: string
+): Promise<TenantRecord | null> {
+  const normalizedEmail = ownerEmail.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const match = store.tenants.find((tenant) => tenant.owner_email === normalizedEmail) ?? null;
+    if (!match) {
+      return null;
+    }
+
+    store.tenants = store.tenants.map((tenant) =>
+      tenant.owner_email === normalizedEmail
+        ? {
+            ...tenant,
+            owner_subject: ownerSubject,
+          }
+        : tenant
+    );
+    await writeLocalControlPlaneStore(store);
+
+    const updated = store.tenants.find((tenant) => tenant.owner_subject === ownerSubject) ?? null;
+    return mapTenantRow(updated);
+  }
+
+  const db = await ensureControlPlaneSchema(event);
+  const row = await db
+    .prepare(
+      `SELECT subdomain, database_name, status, created_at, provisioning_error, first_name, second_name, owner_subject, owner_email
+       FROM control_plane_tenants
+       WHERE owner_email = ?1`
+    )
+    .bind(normalizedEmail)
+    .first<ControlPlaneTenantRow>();
+
+  if (!row) {
+    return null;
+  }
+
+  await db
+    .prepare(
+      `UPDATE control_plane_tenants
+       SET owner_subject = ?2
+       WHERE owner_email = ?1`
+    )
+    .bind(normalizedEmail, ownerSubject)
+    .run();
+
+  const updated = await findTenantRowByOwnerSubject(db, ownerSubject);
+  return mapTenantRow(updated);
+}
+
+export async function findTenantByOwnerIdentity(
+  event: H3Event,
+  ownerSubject: string,
+  ownerEmail: string
+): Promise<TenantRecord | null> {
+  const bySubject = await findTenantByOwnerSubject(event, ownerSubject);
+  if (bySubject) {
+    return bySubject;
+  }
+
+  return claimTenantByOwnerEmail(event, ownerSubject, ownerEmail);
+}
+
 export async function findTenantBySubdomain(
   event: H3Event,
   subdomain: string
@@ -438,6 +509,28 @@ async function assertProvisioningAllowed(
   event: H3Event,
   input: ProvisionTenantInput
 ): Promise<ProvisioningMode> {
+  const existingClaimedTenant = await findTenantByOwnerIdentity(
+    event,
+    input.ownerSubject,
+    input.ownerEmail
+  );
+  if (existingClaimedTenant) {
+    if (existingClaimedTenant.status === 'failed') {
+      if (existingClaimedTenant.subdomain !== input.subdomain) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: `Retry the failed setup with ${existingClaimedTenant.subdomain}.dace.lol.`,
+        });
+      }
+      return 'retry_failed';
+    }
+
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'This beta account already owns a DACE subdomain.',
+    });
+  }
+
   if (canUseLocalControlPlaneStore(event)) {
     const store = await readLocalControlPlaneStore();
     const existingTenant = store.tenants.find((tenant) => tenant.owner_subject === input.ownerSubject);
