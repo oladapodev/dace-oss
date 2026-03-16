@@ -25,7 +25,10 @@
       </button>
     </div>
 
-    <p v-if="error" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">
+    <p
+      v-if="error"
+      class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700"
+    >
       {{ error }}
     </p>
 

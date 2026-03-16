@@ -1,4 +1,11 @@
-import { createError, defineEventHandler, getCookie, getQuery, getRequestURL, sendRedirect } from 'h3';
+import {
+  createError,
+  defineEventHandler,
+  getCookie,
+  getQuery,
+  getRequestURL,
+  sendRedirect,
+} from 'h3';
 import { createControlPlaneSession } from '../../../utils/control-plane-session';
 import { exchangeGoogleCode } from '../../../utils/google-auth';
 import { getPrimaryControlPlaneHost } from '../../../utils/host';

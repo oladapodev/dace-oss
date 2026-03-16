@@ -1,33 +1,48 @@
 <template>
-  <div class="min-h-screen bg-[radial-gradient(circle_at_top,rgba(244,114,182,0.18),transparent_35%),linear-gradient(180deg,#fffafc_0%,#fffdf9_45%,#fff 100%)] px-4 py-8 text-slate-900">
+  <div
+    class="min-h-screen bg-[radial-gradient(circle_at_top,rgba(244,114,182,0.18),transparent_35%),linear-gradient(180deg,#fffafc_0%,#fffdf9_45%,#fff 100%)] px-4 py-8 text-slate-900"
+  >
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 lg:flex-row">
-      <section class="rounded-[32px] border border-white/70 bg-white/80 p-8 shadow-[0_30px_80px_rgba(15,23,42,0.08)] backdrop-blur lg:flex-1">
-        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-rose-400">DACE Control Plane</p>
+      <section
+        class="rounded-[32px] border border-white/70 bg-white/80 p-8 shadow-[0_30px_80px_rgba(15,23,42,0.08)] backdrop-blur lg:flex-1"
+      >
+        <p class="text-xs font-semibold uppercase tracking-[0.28em] text-rose-400">
+          DACE Control Plane
+        </p>
         <h1 class="mt-4 max-w-xl text-4xl font-semibold tracking-tight text-slate-950">
           Create one private DACE for your relationship.
         </h1>
         <p class="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-          Sign in with Google on <span class="font-semibold text-slate-900">dace.lol</span>, claim your
-          subdomain, set the two chat names and PINs once, then launch straight into your own DACE.
+          Sign in with Google on <span class="font-semibold text-slate-900">dace.lol</span>, claim
+          your subdomain, set the two chat names and PINs once, then launch straight into your own
+          DACE.
         </p>
 
         <div class="mt-8 grid gap-4 text-sm text-slate-600 sm:grid-cols-3">
           <div class="rounded-2xl border border-rose-100 bg-rose-50/80 p-4">
             <p class="font-semibold text-slate-900">1. Own the space</p>
-            <p class="mt-2">Google sign-in controls who can create the tenant before the subdomain ever goes live.</p>
+            <p class="mt-2">
+              Google sign-in controls who can create the tenant before the subdomain ever goes live.
+            </p>
           </div>
           <div class="rounded-2xl border border-amber-100 bg-amber-50/80 p-4">
             <p class="font-semibold text-slate-900">2. Preload the chat</p>
-            <p class="mt-2">The dashboard collects both names and the two 4-digit PINs for the initial bootstrap.</p>
+            <p class="mt-2">
+              The dashboard collects both names and the two 4-digit PINs for the initial bootstrap.
+            </p>
           </div>
           <div class="rounded-2xl border border-sky-100 bg-sky-50/80 p-4">
             <p class="font-semibold text-slate-900">3. Open your link</p>
-            <p class="mt-2">Once provisioning finishes, both people log in on the tenant app with their PINs.</p>
+            <p class="mt-2">
+              Once provisioning finishes, both people log in on the tenant app with their PINs.
+            </p>
           </div>
         </div>
       </section>
 
-      <section class="w-full max-w-xl rounded-[32px] border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+      <section
+        class="w-full max-w-xl rounded-[32px] border border-slate-200/80 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]"
+      >
         <div v-if="pending" class="grid min-h-[420px] place-items-center text-sm text-slate-500">
           Loading your dashboard...
         </div>
@@ -36,8 +51,8 @@
           <p class="text-sm font-medium uppercase tracking-[0.2em] text-slate-400">Beta Access</p>
           <h2 class="mt-3 text-2xl font-semibold text-slate-950">Sign in to claim your DACE.</h2>
           <p class="mt-3 text-sm leading-6 text-slate-600">
-            The beta control plane uses Google sign-in only. That gives each account exactly one subdomain and
-            prevents someone else from taking it first.
+            The beta control plane uses Google sign-in only. That gives each account exactly one
+            subdomain and prevents someone else from taking it first.
           </p>
           <button
             type="button"
@@ -58,7 +73,9 @@
                 class="h-12 w-12 rounded-full border border-slate-200 object-cover"
               />
               <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Signed in as</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Signed in as
+                </p>
                 <p class="text-base font-semibold text-slate-950">{{ dashboard.user?.name }}</p>
                 <p class="text-sm text-slate-500">{{ dashboard.user?.email }}</p>
               </div>
@@ -78,13 +95,17 @@
           >
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Your DACE</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+                  Your DACE
+                </p>
                 <p class="mt-2 text-xl font-semibold text-slate-950">
                   {{ dashboard.tenant.subdomain }}.dace.lol
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                   Status:
-                  <span class="font-semibold capitalize text-slate-900">{{ dashboard.tenant.status }}</span>
+                  <span class="font-semibold capitalize text-slate-900">{{
+                    dashboard.tenant.status
+                  }}</span>
                 </p>
               </div>
               <a
@@ -111,8 +132,8 @@
                 </span>
               </p>
               <p v-if="dashboard.tenant.status === 'active'" class="mt-2">
-                Your tenant is live. Both people can now log in on the tenant app using the 4-digit PINs that
-                were entered during setup.
+                Your tenant is live. Both people can now log in on the tenant app using the 4-digit
+                PINs that were entered during setup.
               </p>
             </div>
 
@@ -123,8 +144,8 @@
               Save these setup PINs now:
               <span class="font-semibold">{{ lastProvisioningResult.firstPin }}</span>
               and
-              <span class="font-semibold">{{ lastProvisioningResult.secondPin }}</span>.
-              They are not shown again after you leave this page.
+              <span class="font-semibold">{{ lastProvisioningResult.secondPin }}</span
+              >. They are not shown again after you leave this page.
             </div>
           </div>
 
@@ -132,16 +153,25 @@
             v-if="dashboard.tenant?.status === 'failed'"
             class="mt-8 rounded-3xl border border-rose-200 bg-rose-50/70 p-5"
           >
-            <p class="text-sm font-semibold text-rose-900">Provisioning hit an error, but you can retry.</p>
+            <p class="text-sm font-semibold text-rose-900">
+              Provisioning hit an error, but you can retry.
+            </p>
             <p class="mt-2 text-sm leading-6 text-rose-700">
-              Re-enter the two PINs below and we will retry the same subdomain with the stored chat names.
+              Re-enter the two PINs below and we will retry the same subdomain with the stored chat
+              names.
             </p>
           </div>
 
-          <form v-if="!dashboard.tenant || dashboard.tenant.status === 'failed'" class="mt-8 space-y-5" @submit.prevent="provisionTenant">
+          <form
+            v-if="!dashboard.tenant || dashboard.tenant.status === 'failed'"
+            class="mt-8 space-y-5"
+            @submit.prevent="provisionTenant"
+          >
             <div class="space-y-2">
               <label class="text-sm font-medium text-slate-700" for="subdomain">Subdomain</label>
-              <div class="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div
+                class="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"
+              >
                 <input
                   id="subdomain"
                   v-model="form.subdomain"
@@ -158,7 +188,9 @@
 
             <div class="grid gap-4 md:grid-cols-2">
               <div class="space-y-2">
-                <label class="text-sm font-medium text-slate-700" for="first-name">First chat name</label>
+                <label class="text-sm font-medium text-slate-700" for="first-name"
+                  >First chat name</label
+                >
                 <input
                   id="first-name"
                   v-model="form.firstName"
@@ -168,7 +200,9 @@
                 />
               </div>
               <div class="space-y-2">
-                <label class="text-sm font-medium text-slate-700" for="first-pin">First 4-digit PIN</label>
+                <label class="text-sm font-medium text-slate-700" for="first-pin"
+                  >First 4-digit PIN</label
+                >
                 <input
                   id="first-pin"
                   v-model="form.firstPin"
@@ -180,7 +214,9 @@
                 />
               </div>
               <div class="space-y-2">
-                <label class="text-sm font-medium text-slate-700" for="second-name">Second chat name</label>
+                <label class="text-sm font-medium text-slate-700" for="second-name"
+                  >Second chat name</label
+                >
                 <input
                   id="second-name"
                   v-model="form.secondName"
@@ -190,7 +226,9 @@
                 />
               </div>
               <div class="space-y-2">
-                <label class="text-sm font-medium text-slate-700" for="second-pin">Second 4-digit PIN</label>
+                <label class="text-sm font-medium text-slate-700" for="second-pin"
+                  >Second 4-digit PIN</label
+                >
                 <input
                   id="second-pin"
                   v-model="form.secondPin"
@@ -242,9 +280,11 @@ type ProvisionResponse = {
   tenantUrl: string;
 };
 
-const { data: dashboard, pending, refresh } = await useFetch<DashboardPayload>(
-  '/api/control-plane/dashboard'
-);
+const {
+  data: dashboard,
+  pending,
+  refresh,
+} = await useFetch<DashboardPayload>('/api/control-plane/dashboard');
 
 const form = reactive({
   subdomain: '',

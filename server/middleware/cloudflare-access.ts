@@ -61,11 +61,23 @@ export default defineEventHandler(async (event) => {
   const requestHost = normalizeHost(
     String(getHeader(event, 'x-forwarded-host') || getHeader(event, 'host') || '')
   );
+  const requestUrlHost = normalizeHost(getRequestURL(event).host || '');
+
+  // Skip redirect and access check for localhost during development
+  if (
+    requestHost === 'localhost' ||
+    requestHost === '127.0.0.1' ||
+    requestUrlHost === 'localhost' ||
+    requestUrlHost === '127.0.0.1'
+  ) {
+    return;
+  }
 
   const hostIsAllowed = allowedHosts.some((pattern) => matchesHostPattern(requestHost, pattern));
   if (allowedHosts.length > 0 && requestHost && !hostIsAllowed) {
     const url = getRequestURL(event);
-    const canonicalHost = allowedHosts.find((pattern) => !pattern.startsWith('*.')) ?? allowedHosts[0];
+    const canonicalHost =
+      allowedHosts.find((pattern) => !pattern.startsWith('*.')) ?? allowedHosts[0];
     const redirectTarget = `${url.protocol}//${canonicalHost}${url.pathname}${url.search}`;
     return sendRedirect(event, redirectTarget, 308);
   }

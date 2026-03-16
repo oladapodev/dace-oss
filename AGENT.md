@@ -236,6 +236,22 @@ Future agents should keep these in mind before suggesting public launch work:
 - The schema is intentionally fixed to a two-person model.
 - No explicit CSP or broader response hardening is visible yet.
 
+## Temporary Local Mock Provisioning
+
+This repo currently includes a temporary local-only bypass for tenant provisioning:
+
+- Flag: `LOCAL_MOCK_PROVISIONING=true`
+- Scope: only localhost-style development hosts (`localhost`, `127.0.0.1`, `dace.lol` in local Wrangler flow)
+- Effect: skips real SpacetimeDB publish/bootstrap and marks tenant as `active`
+- Location: `server/utils/control-plane.ts` (`LOCAL_MOCK_PROVISIONING_REMOVE_AFTER_BETA` marker)
+
+Removal checklist:
+
+1. Remove `isLocalMockProvisioningEnabled()` in `server/utils/control-plane.ts`.
+2. Remove the `if (isLocalMockProvisioningEnabled(event))` branch in `provisionTenant()`.
+3. Remove `localMockProvisioning` from `nuxt.config.ts` runtime config.
+4. Remove this section from `AGENT.md` and the matching note in `AGENTS.md`.
+
 ## Editing Rules
 
 - Follow `AGENTS.md` for SpacetimeDB-specific constraints.

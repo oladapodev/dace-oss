@@ -12,7 +12,7 @@ export function normalizeHost(hostHeader: string): string {
   return hostHeader.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
 }
 
-export function getRequestHost(event: H3Event): string {
+export function resolveRequestHost(event: H3Event): string {
   return normalizeHost(
     String(getHeader(event, 'x-forwarded-host') || getHeader(event, 'host') || '')
   );
@@ -37,6 +37,10 @@ export function getControlPlaneHosts(event: H3Event): string[] {
 }
 
 export function isControlPlaneHost(event: H3Event, host: string): boolean {
+  // Always treat localhost as control plane in development if no other host matches
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return true;
+  }
   return getControlPlaneHosts(event).some((pattern) => matchesHostPattern(host, pattern));
 }
 
@@ -47,7 +51,9 @@ export function getPrimaryControlPlaneHost(event: H3Event): string {
 
 export function getTenantBaseDomain(event: H3Event): string {
   const config = useRuntimeConfig(event);
-  return String(config.tenantBaseDomain || 'dace.lol').trim().toLowerCase();
+  return String(config.tenantBaseDomain || 'dace.lol')
+    .trim()
+    .toLowerCase();
 }
 
 export function extractTenantSubdomain(event: H3Event, host: string): string | null {

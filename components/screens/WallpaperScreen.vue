@@ -1,6 +1,8 @@
 <template>
   <div class="absolute inset-0 z-20 flex flex-col bg-white font-['Rethink_Sans']">
-    <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+    <div
+      class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur"
+    >
       <button
         class="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100"
         @click="emit('close')"
@@ -14,7 +16,9 @@
 
     <div class="flex-1 space-y-4 overflow-y-auto px-4 pb-4 pt-3">
       <section class="rounded-2xl border border-purple-100 bg-purple-50/70 p-3">
-        <p class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-purple-700">Live Preview</p>
+        <p class="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-purple-700">
+          Live Preview
+        </p>
         <div class="relative h-36 overflow-hidden rounded-2xl border border-white/80 bg-white">
           <img
             :src="activeWallpaper.thumbnail"
@@ -23,7 +27,9 @@
             :style="previewImageStyle"
           />
           <div class="absolute inset-0 bg-white" :style="previewOverlayStyle" />
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-3 py-2">
+          <div
+            class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-3 py-2"
+          >
             <p class="text-xs font-semibold text-white">{{ activeWallpaper.name }}</p>
             <p class="text-[11px] text-white/85">Contrast {{ activeContrast }}%</p>
           </div>
@@ -62,7 +68,9 @@
 
       <section class="rounded-2xl border border-purple-100 bg-purple-50/80 p-3">
         <label class="block">
-          <span class="mb-1 block text-xs font-medium text-purple-700">Contrast {{ activeContrast }}%</span>
+          <span class="mb-1 block text-xs font-medium text-purple-700"
+            >Contrast {{ activeContrast }}%</span
+          >
           <input
             v-model.number="activeContrast"
             type="range"
@@ -108,7 +116,9 @@ const emit = defineEmits<{
 const activeWallpaperId = ref(props.selectedWallpaperId);
 const activeContrast = ref(props.selectedContrast);
 const activeWallpaper = computed(
-  () => props.wallpapers.find((wallpaper) => wallpaper.id === activeWallpaperId.value) || props.wallpapers[0]
+  () =>
+    props.wallpapers.find((wallpaper) => wallpaper.id === activeWallpaperId.value) ||
+    props.wallpapers[0]
 );
 const previewImageStyle = computed(() => ({
   filter: `contrast(${55 + activeContrast.value * 0.7}%) saturate(${65 + activeContrast.value * 0.55}%) brightness(${104 - activeContrast.value * 0.1}%)`,

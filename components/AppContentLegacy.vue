@@ -1,9 +1,8 @@
 <template>
-  <div class="mx-auto h-[100dvh] w-full max-w-md overflow-hidden border-x border-slate-200 bg-white font-['Rethink_Sans'] shadow-2xl">
-    <PreLoginPreloader
-      v-if="showPreLoginPreloader"
-      @continue="dismissPreLogin"
-    />
+  <div
+    class="mx-auto h-[100dvh] w-full max-w-md overflow-hidden border-x border-slate-200 bg-white font-['Rethink_Sans'] shadow-2xl"
+  >
+    <PreLoginPreloader v-if="showPreLoginPreloader" @continue="dismissPreLogin" />
 
     <div
       v-else-if="!accountsReady || !sessionsReady"
@@ -35,10 +34,7 @@
       @continue="enterChatFromCarousel"
     />
 
-    <Login
-      v-else-if="forceLogin || !currentSession"
-      @login-success="handleLoginSuccess"
-    />
+    <Login v-else-if="forceLogin || !currentSession" @login-success="handleLoginSuccess" />
 
     <Chat
       v-else
@@ -138,6 +134,10 @@ const handleLoggedOut = () => {
   showPreLoginPreloader.value = true;
   showPostLoginCarousel.value = false;
   lastSeenSessionKey.value = null;
+
+  $fetch('/api/auth/chat-session-clear', { method: 'POST' }).catch((error) => {
+    console.error('Failed to clear chat auth session cookie:', error);
+  });
 };
 
 const bootstrapChatApp = async () => {
@@ -172,7 +172,8 @@ const bootstrapChatApp = async () => {
       secondPin,
     });
   } catch (error) {
-    bootstrapError.value = error instanceof Error ? error.message : 'Failed to create chat accounts.';
+    bootstrapError.value =
+      error instanceof Error ? error.message : 'Failed to create chat accounts.';
   } finally {
     bootstrapPending.value = false;
   }

@@ -84,17 +84,30 @@
       <span class="truncate text-[11px] text-slate-400">{{ pendingOperationLabel }}</span>
     </div>
 
-    <p v-if="lastError" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">
+    <p
+      v-if="lastError"
+      class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700"
+    >
       {{ lastError }}
     </p>
 
     <div class="mt-3 grid grid-cols-2 gap-2">
       <div class="overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
-        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Local</p>
-        <video :ref="localVideoRef" autoplay muted playsinline class="h-24 w-full object-cover"></video>
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          Local
+        </p>
+        <video
+          :ref="localVideoRef"
+          autoplay
+          muted
+          playsinline
+          class="h-24 w-full object-cover"
+        ></video>
       </div>
       <div class="overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
-        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Remote</p>
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          Remote
+        </p>
         <video :ref="remoteVideoRef" autoplay playsinline class="h-24 w-full object-cover"></video>
         <audio :ref="remoteAudioRef" autoplay playsinline></audio>
       </div>

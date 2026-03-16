@@ -21,6 +21,10 @@ import { Identity } from 'spacetimedb';
 import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from './module_bindings';
 import type { AppContextPayload } from './types/control-plane';
+import ControlPlaneDashboard from './components/control/ControlPlaneDashboard.vue';
+import TenantPendingScreen from './components/control/TenantPendingScreen.vue';
+import UnknownTenantScreen from './components/control/UnknownTenantScreen.vue';
+import AppContentLegacy from './components/AppContentLegacy.vue';
 
 const { data: appContext } = await useFetch<AppContextPayload>('/api/app-context');
 
@@ -35,11 +39,19 @@ const activeTenant = computed(() =>
 const databaseName = computed(
   () => activeTenant.value?.databaseName ?? runtimeConfig.public.defaultSpacetimeDbName ?? 'dace'
 );
-const tokenKey = computed(() => `${spacetimeHost}/${databaseName.value}/auth_token`);
-
-const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {
-  localStorage.setItem(tokenKey.value, token);
-  console.log('Connected to SpacetimeDB with identity:', identity.toHexString());
+const onConnect = (_conn: DbConnection, _identity: Identity, token: string) => {
+  // Persist to secure HTTP-only cookie via server route.
+  if (activeTenant.value) {
+    $fetch('/api/auth/chat-session', {
+      method: 'POST',
+      body: {
+        token,
+        databaseName: databaseName.value,
+      },
+    }).catch((err) => {
+      console.error('Failed to persist chat session to cookie:', err);
+    });
+  }
 };
 
 let disconnected = false;
@@ -57,16 +69,22 @@ const onConnectError = (_ctx: ErrorContext, err: unknown) => {
         ? `event:${String((err as { type?: unknown }).type ?? 'unknown')}`
         : String(err);
   console.log('Error connecting to SpacetimeDB:', message, err);
-
-  localStorage.removeItem(tokenKey.value);
 };
+
+// Use token from app-context (secure cookie source).
+const initialToken = computed(() => {
+  if (appContext.value?.mode === 'tenant') {
+    return appContext.value.spacetimeToken ?? null;
+  }
+  return null;
+});
 
 const connectionBuilder =
   import.meta.client && activeTenant.value
     ? DbConnection.builder()
         .withUri(spacetimeHost)
         .withDatabaseName(databaseName.value)
-        .withToken(localStorage.getItem(tokenKey.value) || undefined)
+        .withToken(initialToken.value || undefined)
         .onConnect(onConnect)
         .onDisconnect(onDisconnect)
         .onConnectError(onConnectError)

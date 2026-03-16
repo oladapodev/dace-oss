@@ -26,7 +26,10 @@
               : 'rounded-tl-sm border border-slate-100 bg-white text-slate-800'
           "
         >
-          <p v-if="chatMessage.text" class="whitespace-pre-wrap break-words text-sm leading-relaxed">
+          <p
+            v-if="chatMessage.text"
+            class="whitespace-pre-wrap break-words text-sm leading-relaxed"
+          >
             {{ chatMessage.text }}
           </p>
 

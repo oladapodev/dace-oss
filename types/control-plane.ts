@@ -24,6 +24,7 @@ export type AppContextPayload =
   | {
       mode: 'tenant';
       tenant: TenantRecord;
+      spacetimeToken?: string;
     }
   | {
       mode: 'unknown';

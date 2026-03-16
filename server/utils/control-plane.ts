@@ -6,15 +6,13 @@ import { buildTenantUrl } from './host';
 type D1ResultSet<Row> = { results: Row[] };
 
 type D1PreparedStatement = {
-  bind(...values: unknown[]): {
-    first<Row>(): Promise<Row | null>;
-    all<Row>(): Promise<D1ResultSet<Row>>;
-    run(): Promise<unknown>;
-  };
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<Row>(): Promise<Row | null>;
+  all<Row>(): Promise<D1ResultSet<Row>>;
+  run(): Promise<unknown>;
 };
 
 type D1DatabaseLike = {
-  exec(query: string): Promise<unknown>;
   prepare(query: string): D1PreparedStatement;
 };
 
@@ -56,21 +54,28 @@ function getDbBinding(event: H3Event): D1DatabaseLike {
 
 export async function ensureControlPlaneSchema(event: H3Event): Promise<D1DatabaseLike> {
   const db = getDbBinding(event);
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS control_plane_tenants (
-      subdomain TEXT PRIMARY KEY,
-      database_name TEXT NOT NULL UNIQUE,
-      owner_subject TEXT NOT NULL UNIQUE,
-      owner_email TEXT NOT NULL,
-      status TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      provisioning_error TEXT,
-      first_name TEXT,
-      second_name TEXT
-    );
-    CREATE INDEX IF NOT EXISTS idx_control_plane_tenants_owner_email
-      ON control_plane_tenants(owner_email);
-  `);
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS control_plane_tenants (
+        subdomain TEXT PRIMARY KEY,
+        database_name TEXT NOT NULL UNIQUE,
+        owner_subject TEXT NOT NULL UNIQUE,
+        owner_email TEXT NOT NULL,
+        status TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        provisioning_error TEXT,
+        first_name TEXT,
+        second_name TEXT
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_control_plane_tenants_owner_email
+       ON control_plane_tenants(owner_email)`
+    )
+    .run();
 
   return db;
 }
@@ -133,6 +138,20 @@ export function normalizeSubdomain(value: string): string {
 
 function buildDatabaseName(subdomain: string): string {
   return `dace-${subdomain}`;
+}
+
+function isLocalMockProvisioningEnabled(event: H3Event): boolean {
+  const config = useRuntimeConfig(event);
+  const enabled =
+    String(config.localMockProvisioning || '')
+      .trim()
+      .toLowerCase() === 'true';
+  if (!enabled) {
+    return false;
+  }
+
+  const host = getRequestURL(event).hostname.toLowerCase();
+  return host === 'localhost' || host === '127.0.0.1' || host === 'dace.lol';
 }
 
 export async function findTenantByOwnerSubject(
@@ -365,6 +384,24 @@ export async function provisionTenant(event: H3Event, rawInput: ProvisionTenantI
 
   const provisioningMode = await assertProvisioningAllowed(event, input);
   await upsertPendingTenant(event, input, provisioningMode);
+
+  // TODO(LOCAL_MOCK_PROVISIONING_REMOVE_AFTER_BETA): Remove this temporary branch
+  // once local provisioning can always use real Google tokens in development.
+  if (isLocalMockProvisioningEnabled(event)) {
+    await updateTenantStatus(event, input.subdomain, 'active');
+    return {
+      tenant: {
+        subdomain: input.subdomain,
+        databaseName: buildDatabaseName(input.subdomain),
+        status: 'active' as const,
+        createdAt: new Date().toISOString(),
+        provisioningError: null,
+        firstName: input.firstName,
+        secondName: input.secondName,
+      },
+      tenantUrl: buildTenantUrl(event, input.subdomain),
+    };
+  }
 
   try {
     await publishSpacetimeModule(event, buildDatabaseName(input.subdomain), input.ownerIdToken);

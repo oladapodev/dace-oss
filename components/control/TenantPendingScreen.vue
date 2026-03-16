@@ -9,8 +9,12 @@
         {{ description }}
       </p>
       <div class="mt-8 rounded-2xl border border-white/10 bg-white/5 p-4 text-sm text-slate-200">
-        <p><span class="font-semibold text-white">Subdomain:</span> {{ details.subdomain }}.dace.lol</p>
-        <p class="mt-2"><span class="font-semibold text-white">Status:</span> {{ details.status }}</p>
+        <p>
+          <span class="font-semibold text-white">Subdomain:</span> {{ details.subdomain }}.dace.lol
+        </p>
+        <p class="mt-2">
+          <span class="font-semibold text-white">Status:</span> {{ details.status }}
+        </p>
         <p v-if="details.provisioningError" class="mt-3 text-rose-300">
           {{ details.provisioningError }}
         </p>
@@ -28,7 +32,9 @@ const props = defineProps<{
 }>();
 
 const title = computed(() =>
-  props.details.status === 'failed' ? 'This DACE setup needs attention.' : 'Your DACE is provisioning.'
+  props.details.status === 'failed'
+    ? 'This DACE setup needs attention.'
+    : 'Your DACE is provisioning.'
 );
 const description = computed(() =>
   props.details.status === 'failed'

@@ -19,10 +19,22 @@ export type GoogleIdentity = {
 
 function getGoogleConfig(event: H3Event) {
   const config = useRuntimeConfig(event);
-  const clientId = String(config.googleClientId || '').trim();
-  const clientSecret = String(config.googleClientSecret || '').trim();
+  const clientId = String(
+    config.googleClientId || process.env.GOOGLE_CLIENT_ID || process.env.NUXT_GOOGLE_CLIENT_ID || ''
+  ).trim();
+  const clientSecret = String(
+    config.googleClientSecret ||
+      process.env.GOOGLE_CLIENT_SECRET ||
+      process.env.NUXT_GOOGLE_CLIENT_SECRET ||
+      ''
+  ).trim();
   const redirectUri =
-    String(config.googleRedirectUri || '').trim() || `${getRequestURL(event).origin}/api/auth/google/callback`;
+    String(
+      config.googleRedirectUri ||
+        process.env.GOOGLE_REDIRECT_URI ||
+        process.env.NUXT_GOOGLE_REDIRECT_URI ||
+        ''
+    ).trim() || `${getRequestURL(event).origin}/api/auth/google/callback`;
 
   if (!clientId || !clientSecret) {
     throw createError({

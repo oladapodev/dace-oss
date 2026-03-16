@@ -21,6 +21,15 @@ const spacetimedb = schema({
     }
   ),
 
+  loginAttempt: table(
+    {}, // Private table, only reducers see this
+    {
+      sender: t.identity().primaryKey(),
+      attempts: t.u32(),
+      lastAttemptAt: t.timestamp(),
+    }
+  ),
+
   chatSession: table(
     { public: true },
     {
@@ -290,6 +299,29 @@ export const login_with_pin = spacetimedb.reducer({ pin: t.string() }, (ctx, { p
   requireBootstrapped(ctx);
   assertPin(pin);
 
+  // 1. Check for existing login attempts and enforce cooldown
+  const attemptRow = ctx.db.loginAttempt.sender.find(ctx.sender);
+  const COOLDOWN_MICROS = 10_000_000n; // 10 seconds basic cooldown between attempts if failing
+  const MAX_ATTEMPTS = 5;
+  const LOCKOUT_MICROS = 300_000_000n; // 5 minutes lockout after 5 fails
+
+  if (attemptRow) {
+    const elapsed =
+      ctx.timestamp.microsSinceUnixEpoch - attemptRow.lastAttemptAt.microsSinceUnixEpoch;
+
+    // Hard lockout if they've failed too many times
+    if (attemptRow.attempts >= MAX_ATTEMPTS && elapsed < LOCKOUT_MICROS) {
+      const remainingMinutes = Math.ceil(Number(LOCKOUT_MICROS - elapsed) / 60_000_000);
+      throw new SenderError(`Too many failed attempts. Try again in ${remainingMinutes} minutes.`);
+    }
+
+    // Basic spam prevention between individual attempts
+    if (elapsed < COOLDOWN_MICROS) {
+      throw new SenderError('Please wait a few seconds between login attempts.');
+    }
+  }
+
+  // 2. Perform the PIN check
   let matchedSlot: number | undefined;
   for (const credential of ctx.db.chatCredential.iter()) {
     if (credential.pin === pin) {
@@ -298,8 +330,27 @@ export const login_with_pin = spacetimedb.reducer({ pin: t.string() }, (ctx, { p
     }
   }
 
+  // 3. Handle failure
   if (!matchedSlot) {
+    if (attemptRow) {
+      ctx.db.loginAttempt.sender.update({
+        ...attemptRow,
+        attempts: attemptRow.attempts + 1,
+        lastAttemptAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.loginAttempt.insert({
+        sender: ctx.sender,
+        attempts: 1,
+        lastAttemptAt: ctx.timestamp,
+      });
+    }
     throw new SenderError('Wrong PIN');
+  }
+
+  // 4. Handle success - clear attempts on successful login
+  if (attemptRow) {
+    ctx.db.loginAttempt.sender.delete(ctx.sender);
   }
 
   const currentSession = ctx.db.chatSession.sender.find(ctx.sender);

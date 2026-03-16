@@ -1,10 +1,14 @@
 <template>
-  <section class="flex h-full min-h-0 flex-col bg-gradient-to-b from-slate-100 via-slate-50 to-white font-['Rethink_Sans']">
+  <section
+    class="flex h-full min-h-0 flex-col bg-gradient-to-b from-slate-100 via-slate-50 to-white font-['Rethink_Sans']"
+  >
     <header class="shrink-0 border-b border-slate-200/70 bg-white/80 px-4 py-3 backdrop-blur">
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Love Chat</p>
       <div class="mt-1 flex items-center justify-between">
         <h2 class="text-lg font-bold text-slate-900">{{ currentAccountName }}</h2>
-        <span class="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-500">
+        <span
+          class="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-500"
+        >
           Slot {{ currentSlot }}
         </span>
       </div>
@@ -12,49 +16,49 @@
 
     <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3 space-y-3">
       <CallPanel
-      :call-phase-label="callPhaseLabel"
-      :can-accept-call="canAcceptCall"
-      :can-end-call="canEndCall"
-      :can-leave-call="canLeaveCall"
-      :can-reject-call="canRejectCall"
-      :can-start-call="canStartCall"
-      :can-toggle-camera="canToggleCamera"
-      :can-toggle-mute="canToggleMute"
-      :connection-label="streamConnectionLabel"
-      :current-call-id="streamCurrentCallId"
-      :current-mode="streamCurrentMode"
-      :is-action-locked="streamIsActionLocked"
-      :is-camera-enabled="streamIsCameraEnabled"
-      :is-muted="streamIsMuted"
-      :last-call-event-type="streamLastCallEventType"
-      :last-client-event-type="streamLastClientEventType"
-      :last-error="streamLastError"
-      :local-video-ref="localVideoRef"
-      :partner-last-seen="partnerLastSeen"
-      :partner-name="partnerName"
-      :partner-online="partnerOnline"
-      :pending-operation="streamPendingOperation"
-      :pending-operation-label="streamPendingOperationLabel"
-      :remote-audio-ref="remoteAudioRef"
-      :remote-participant-label="remoteParticipantLabel"
-      :remote-video-ref="remoteVideoRef"
-      @accept-call="emit('acceptCall')"
-      @end-call="emit('endCall')"
-      @leave-call="emit('leaveCall')"
-      @reject-call="emit('rejectCall')"
-      @start-video-call="emit('startVideoCall')"
-      @start-voice-call="emit('startVoiceCall')"
-      @toggle-camera="emit('toggleCamera')"
-      @toggle-mute="emit('toggleMute')"
+        :call-phase-label="callPhaseLabel"
+        :can-accept-call="canAcceptCall"
+        :can-end-call="canEndCall"
+        :can-leave-call="canLeaveCall"
+        :can-reject-call="canRejectCall"
+        :can-start-call="canStartCall"
+        :can-toggle-camera="canToggleCamera"
+        :can-toggle-mute="canToggleMute"
+        :connection-label="streamConnectionLabel"
+        :current-call-id="streamCurrentCallId"
+        :current-mode="streamCurrentMode"
+        :is-action-locked="streamIsActionLocked"
+        :is-camera-enabled="streamIsCameraEnabled"
+        :is-muted="streamIsMuted"
+        :last-call-event-type="streamLastCallEventType"
+        :last-client-event-type="streamLastClientEventType"
+        :last-error="streamLastError"
+        :local-video-ref="localVideoRef"
+        :partner-last-seen="partnerLastSeen"
+        :partner-name="partnerName"
+        :partner-online="partnerOnline"
+        :pending-operation="streamPendingOperation"
+        :pending-operation-label="streamPendingOperationLabel"
+        :remote-audio-ref="remoteAudioRef"
+        :remote-participant-label="remoteParticipantLabel"
+        :remote-video-ref="remoteVideoRef"
+        @accept-call="emit('acceptCall')"
+        @end-call="emit('endCall')"
+        @leave-call="emit('leaveCall')"
+        @reject-call="emit('rejectCall')"
+        @start-video-call="emit('startVideoCall')"
+        @start-voice-call="emit('startVoiceCall')"
+        @toggle-camera="emit('toggleCamera')"
+        @toggle-mute="emit('toggleMute')"
       />
 
       <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
         <ChatMessageList
-      :current-slot="currentSlot"
-      :messages="messages"
-      :partner-name="partnerName"
-      :partner-typing="partnerTyping"
-      @open-gif="emit('openGif', $event)"
+          :current-slot="currentSlot"
+          :messages="messages"
+          :partner-name="partnerName"
+          :partner-typing="partnerTyping"
+          @open-gif="emit('openGif', $event)"
         />
       </div>
 
@@ -72,24 +76,33 @@
           @input="handleDraftInput"
         ></textarea>
         <div class="mt-2 flex items-center gap-2">
-          <button class="rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60" :disabled="messagePending" @click="emit('sendTextMessage')">
-          {{ messagePending ? 'Sending...' : 'Send text' }}
+          <button
+            class="rounded-xl bg-purple-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+            :disabled="messagePending"
+            @click="emit('sendTextMessage')"
+          >
+            {{ messagePending ? 'Sending...' : 'Send text' }}
           </button>
-          <button class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600" @click="emit('clearDraft')">Clear</button>
+          <button
+            class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"
+            @click="emit('clearDraft')"
+          >
+            Clear
+          </button>
         </div>
         <p v-if="messageError" class="mt-2 text-xs text-red-600">{{ messageError }}</p>
       </div>
 
       <GifPicker
-      :error="giphyError"
-      :is-searching="giphySearching"
-      :results="gifResults"
-      :search-term="gifSearchTerm"
-      @clear="emit('clearGifResults')"
-      @open="emit('openGif', $event)"
-      @search="emit('searchGifs')"
-      @send="emit('sendGifMessage', $event)"
-      @update:search-term="emit('update:gifSearchTerm', $event)"
+        :error="giphyError"
+        :is-searching="giphySearching"
+        :results="gifResults"
+        :search-term="gifSearchTerm"
+        @clear="emit('clearGifResults')"
+        @open="emit('openGif', $event)"
+        @search="emit('searchGifs')"
+        @send="emit('sendGifMessage', $event)"
+        @update:search-term="emit('update:gifSearchTerm', $event)"
       />
     </div>
   </section>

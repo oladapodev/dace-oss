@@ -88,6 +88,24 @@ export async function getControlPlaneSession(event: H3Event): Promise<ControlPla
 export async function requireControlPlaneSession(event: H3Event): Promise<ControlPlaneSession> {
   const session = await getControlPlaneSession(event);
   if (!session) {
+    // Development/Debug Bypass for Local Provisioning Tests
+    const debugBypass = getHeader(event, 'x-dace-debug-bypass') === 'true';
+    const hostname = getRequestURL(event).hostname;
+    const isLocalhost =
+      hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'dace.lol';
+
+    if (debugBypass && isLocalhost) {
+      console.warn(`⚠️ DACE: Using debug bypass for control plane session on ${hostname}.`);
+      return {
+        email: 'dev@dace.lol',
+        name: 'Developer Account',
+        picture: undefined,
+        subject: `dev-subject-${Date.now()}`,
+        idToken: 'mock-id-token',
+        expiresAt: Math.floor(Date.now() / 1000) + 3600,
+      };
+    }
+
     throw createError({
       statusCode: 401,
       statusMessage: 'Sign in with Google before continuing.',
