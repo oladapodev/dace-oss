@@ -298,9 +298,11 @@ function getSpacetimeProvisioningToken(event: H3Event, fallbackToken?: string): 
     return configured;
   }
 
-  const fallback = String(fallbackToken || '').trim();
-  if (fallback) {
-    return fallback;
+  if (canUseLocalControlPlaneStore(event)) {
+    const fallback = String(fallbackToken || '').trim();
+    if (fallback) {
+      return fallback;
+    }
   }
 
   throw createError({
