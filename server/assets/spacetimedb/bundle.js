@@ -1,0 +1,1 @@
+../../../spacetimedb/dist/bundle.js

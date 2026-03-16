@@ -639,7 +639,9 @@ async function publishSpacetimeModule(
 ): Promise<'created' | 'already_exists'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
-  const spacetimeModuleBundle = await useStorage('/assets').getItem('spacetimedb/bundle.js');
+  const spacetimeModuleBundle = await useStorage('/assets').getItem(
+    'server:spacetimedb:bundle.js'
+  );
   if (typeof spacetimeModuleBundle !== 'string' || spacetimeModuleBundle.trim().length === 0) {
     throw createError({
       statusCode: 500,
