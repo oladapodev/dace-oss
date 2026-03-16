@@ -241,6 +241,10 @@ function buildDatabaseName(subdomain: string): string {
   return `dace-${subdomain}`;
 }
 
+function isLegacyOwnerSubject(value: string): boolean {
+  return value.startsWith('legacy-email:');
+}
+
 function parseSpacetimeApiError(rawText: string): SpacetimeApiError | null {
   try {
     return JSON.parse(rawText) as SpacetimeApiError;
@@ -277,6 +281,108 @@ export async function findTenantByOwnerSubject(
   const row = await findTenantRowByOwnerSubject(db, ownerSubject);
 
   return mapTenantRow(row);
+}
+
+export async function findLegacyTenantByOwnerEmail(
+  event: H3Event,
+  ownerEmail: string
+): Promise<TenantRecord | null> {
+  const normalizedEmail = ownerEmail.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const row =
+      store.tenants.find(
+        (tenant) =>
+          tenant.owner_email === normalizedEmail && isLegacyOwnerSubject(tenant.owner_subject)
+      ) ?? null;
+    return mapTenantRow(row);
+  }
+
+  const db = await ensureControlPlaneSchema(event);
+  const row = await db
+    .prepare(
+      `SELECT subdomain, database_name, status, created_at, provisioning_error, first_name, second_name, owner_subject, owner_email
+       FROM control_plane_tenants
+       WHERE owner_email = ?1
+         AND owner_subject LIKE 'legacy-email:%'
+       ORDER BY created_at ASC
+       LIMIT 1`
+    )
+    .bind(normalizedEmail)
+    .first<ControlPlaneTenantRow>();
+
+  return mapTenantRow(row);
+}
+
+export async function claimLegacyTenantByOwnerEmail(
+  event: H3Event,
+  ownerSubject: string,
+  ownerEmail: string
+): Promise<TenantRecord | null> {
+  const normalizedEmail = ownerEmail.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const match =
+      store.tenants.find(
+        (tenant) =>
+          tenant.owner_email === normalizedEmail && isLegacyOwnerSubject(tenant.owner_subject)
+      ) ?? null;
+    if (!match) {
+      return null;
+    }
+
+    store.tenants = store.tenants.map((tenant) =>
+      tenant.subdomain === match.subdomain
+        ? {
+            ...tenant,
+            owner_subject: ownerSubject,
+          }
+        : tenant
+    );
+    await writeLocalControlPlaneStore(store);
+
+    const updated = store.tenants.find((tenant) => tenant.owner_subject === ownerSubject) ?? null;
+    return mapTenantRow(updated);
+  }
+
+  const db = await ensureControlPlaneSchema(event);
+  const row = await db
+    .prepare(
+      `SELECT subdomain, database_name, status, created_at, provisioning_error, first_name, second_name, owner_subject, owner_email
+       FROM control_plane_tenants
+       WHERE owner_email = ?1
+         AND owner_subject LIKE 'legacy-email:%'
+       ORDER BY created_at ASC
+       LIMIT 1`
+    )
+    .bind(normalizedEmail)
+    .first<ControlPlaneTenantRow>();
+
+  if (!row) {
+    return null;
+  }
+
+  await db
+    .prepare(
+      `UPDATE control_plane_tenants
+       SET owner_subject = ?2
+       WHERE subdomain = ?1
+         AND owner_email = ?3
+         AND owner_subject = ?4`
+    )
+    .bind(row.subdomain, ownerSubject, normalizedEmail, row.owner_subject)
+    .run();
+
+  const updated = await findTenantRowByOwnerSubject(db, ownerSubject);
+  return mapTenantRow(updated);
 }
 
 export async function findTenantBySubdomain(
@@ -438,6 +544,32 @@ async function assertProvisioningAllowed(
   event: H3Event,
   input: ProvisionTenantInput
 ): Promise<ProvisioningMode> {
+  const existingClaimedTenant = await findTenantByOwnerSubject(event, input.ownerSubject);
+  if (existingClaimedTenant) {
+    if (existingClaimedTenant.status === 'failed') {
+      if (existingClaimedTenant.subdomain !== input.subdomain) {
+        throw createError({
+          statusCode: 409,
+          statusMessage: `Retry the failed setup with ${existingClaimedTenant.subdomain}.dace.lol.`,
+        });
+      }
+      return 'retry_failed';
+    }
+
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'This beta account already owns a DACE subdomain.',
+    });
+  }
+
+  const existingLegacyTenant = await findLegacyTenantByOwnerEmail(event, input.ownerEmail);
+  if (existingLegacyTenant) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `Claim your existing DACE at ${existingLegacyTenant.subdomain}.dace.lol before creating another one.`,
+    });
+  }
+
   if (canUseLocalControlPlaneStore(event)) {
     const store = await readLocalControlPlaneStore();
     const existingTenant = store.tenants.find((tenant) => tenant.owner_subject === input.ownerSubject);

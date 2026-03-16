@@ -1,106 +1,72 @@
 <template>
-  <ControlPlaneDashboard v-if="appContext?.mode === 'control'" />
+  <HostContextStateScreen
+    v-if="pending"
+    eyebrow="Loading"
+    title="Opening DACE..."
+    message="Checking whether this host should open the control plane or a tenant app."
+  />
+  <HostContextStateScreen
+    v-else-if="error"
+    eyebrow="Host Check Failed"
+    title="We could not load this DACE host."
+    :message="errorMessage"
+    action-label="Try again"
+    @action="refresh"
+  />
+  <ControlPlaneDashboard v-else-if="appContext?.mode === 'control'" />
   <TenantPendingScreen
     v-else-if="appContext?.mode === 'tenant' && appContext.tenant.status !== 'active'"
     :details="appContext.tenant"
   />
   <UnknownTenantScreen v-else-if="appContext?.mode === 'unknown'" :host="appContext.host" />
-  <ClientOnly v-else>
-    <SpacetimeDBProvider v-if="connectionBuilder" :connection-builder="connectionBuilder">
-      <AppContentLegacy />
-    </SpacetimeDBProvider>
-    <template #fallback>
-      <div>Starting DACE...</div>
-    </template>
-  </ClientOnly>
+  <TenantAppRoot v-else-if="activeTenantContext" :app-context="activeTenantContext" />
+  <HostContextStateScreen
+    v-else
+    eyebrow="Unexpected State"
+    title="This host is not ready yet."
+    message="DACE did not receive a valid control-plane or tenant context for this hostname."
+    action-label="Retry host check"
+    @action="refresh"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Identity } from 'spacetimedb';
-import { SpacetimeDBProvider } from 'spacetimedb/vue';
-import { DbConnection, type ErrorContext } from './module_bindings';
 import type { AppContextPayload } from './types/control-plane';
 import ControlPlaneDashboard from './components/control/ControlPlaneDashboard.vue';
+import HostContextStateScreen from './components/control/HostContextStateScreen.vue';
 import TenantPendingScreen from './components/control/TenantPendingScreen.vue';
 import UnknownTenantScreen from './components/control/UnknownTenantScreen.vue';
-import AppContentLegacy from './components/AppContentLegacy.vue';
+import TenantAppRoot from './components/tenant/TenantAppRoot.vue';
 
-const { data: appContext } = await useFetch<AppContextPayload>('/api/app-context');
+const {
+  data: appContext,
+  pending,
+  error,
+  refresh,
+} = await useFetch<AppContextPayload>('/api/app-context');
 
-const runtimeConfig = useRuntimeConfig();
-const rawHost = runtimeConfig.public.spacetimeHost ?? 'https://maincloud.spacetimedb.com';
-const spacetimeHost = rawHost.replace(/^wss:\/\//, 'https://').replace(/^ws:\/\//, 'http://');
-const activeTenant = computed(() =>
+const activeTenantContext = computed(() =>
   appContext.value?.mode === 'tenant' && appContext.value.tenant.status === 'active'
-    ? appContext.value.tenant
+    ? appContext.value
     : null
 );
-const databaseName = computed(
-  () => activeTenant.value?.databaseName ?? runtimeConfig.public.defaultSpacetimeDbName ?? 'dace'
-);
-const onConnect = (_conn: DbConnection, _identity: Identity, token: string) => {
-  // Persist to secure HTTP-only cookie via server route.
-  if (activeTenant.value) {
-    $fetch('/api/auth/chat-session', {
-      method: 'POST',
-      body: {
-        token,
-        databaseName: databaseName.value,
-      },
-    }).catch((err) => {
-      console.error('Failed to persist chat session to cookie:', err);
-    });
+
+const errorMessage = computed(() => {
+  if (!error.value) {
+    return 'Host context is temporarily unavailable.';
   }
-};
 
-let disconnected = false;
-
-const onDisconnect = (...args: unknown[]) => {
-  console.log('Disconnected from SpacetimeDB', ...args);
-  disconnected = true;
-};
-
-const onConnectError = (_ctx: ErrorContext, err: unknown) => {
   const message =
-    err instanceof Error
-      ? err.message
-      : typeof err === 'object' && err !== null && 'type' in err
-        ? `event:${String((err as { type?: unknown }).type ?? 'unknown')}`
-        : String(err);
-  console.log('Error connecting to SpacetimeDB:', message, err);
-};
+    typeof error.value === 'object' &&
+    error.value !== null &&
+    'statusMessage' in error.value &&
+    typeof error.value.statusMessage === 'string'
+      ? error.value.statusMessage
+      : error.value instanceof Error
+        ? error.value.message
+        : 'Host context is temporarily unavailable.';
 
-// Use token from app-context (secure cookie source).
-const initialToken = computed(() => {
-  if (appContext.value?.mode === 'tenant') {
-    return appContext.value.spacetimeToken ?? null;
-  }
-  return null;
+  return `${message} Retry once, and if it keeps happening, the deployed worker may still be serving an older build.`;
 });
-
-const connectionBuilder =
-  import.meta.client && activeTenant.value
-    ? DbConnection.builder()
-        .withUri(spacetimeHost)
-        .withDatabaseName(databaseName.value)
-        .withToken(initialToken.value || undefined)
-        .onConnect(onConnect)
-        .onDisconnect(onDisconnect)
-        .onConnectError(onConnectError)
-    : undefined;
-
-if (import.meta.client) {
-  const reconnect = () => {
-    if (disconnected) {
-      window.location.reload();
-    }
-  };
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      reconnect();
-    }
-  });
-  window.addEventListener('online', reconnect);
-}
 </script>
