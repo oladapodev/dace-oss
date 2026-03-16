@@ -1,10 +1,14 @@
 <template>
-  <section class="h-full overflow-y-auto bg-gradient-to-b from-rose-50 via-white to-purple-50 px-4 pb-8 font-['Rethink_Sans']">
+  <section
+    class="h-full overflow-y-auto bg-gradient-to-b from-rose-50 via-white to-purple-50 px-4 pb-8 font-['Rethink_Sans']"
+  >
     <div class="mx-auto max-w-md pt-4">
       <div class="rounded-3xl border border-white/70 bg-white/90 p-5 shadow-xl backdrop-blur">
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-purple-500">Love Chat</p>
         <h2 class="mt-2 text-2xl font-bold text-slate-900">Set Up Your Two-Person Space</h2>
-        <p class="mt-2 text-sm text-slate-600">Create exactly two private slots, each with a secure 4-digit PIN.</p>
+        <p class="mt-2 text-sm text-slate-600">
+          Create exactly two private slots, each with a secure 4-digit PIN.
+        </p>
 
         <div class="mt-5 space-y-4">
           <div class="rounded-2xl border border-purple-100 bg-purple-50/40 p-3">
@@ -62,7 +66,10 @@
           {{ pending ? 'Setting up...' : 'Create Two-Person Chat' }}
         </button>
 
-        <p v-if="error" class="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <p
+          v-if="error"
+          class="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
           {{ error }}
         </p>
       </div>

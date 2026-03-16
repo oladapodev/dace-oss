@@ -103,6 +103,13 @@ spacetime logs <db-name>
 4. Check server logs for errors (`spacetime logs <db-name>`)
 5. **Is the reducer actually being called from the client?**
 
+## Temporary Local Dev Note
+
+- There is a temporary local-only provisioning bypass controlled by `LOCAL_MOCK_PROVISIONING=true`.
+- It is restricted to `localhost` and `127.0.0.1`.
+- It is implemented in `server/utils/control-plane.ts` and tagged with `LOCAL_MOCK_PROVISIONING_REMOVE_AFTER_BETA`.
+- Remove it once real local provisioning with valid auth tokens is no longer needed.
+
 ---
 
 ## Editing Behavior

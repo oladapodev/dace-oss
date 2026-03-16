@@ -32,6 +32,8 @@ spacetime.local.json
 # Nuxt build artifacts
 .nuxt/
 .output/
+.wrangler/
+.local/
 
 # SpacetimeDB generated/build artifacts
 spacetimedb/dist/

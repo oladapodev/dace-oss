@@ -12,6 +12,19 @@ import {
 let cachedJwksUrl = '';
 let cachedJwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 
+function matchesHostPattern(host: string, pattern: string): boolean {
+  if (!pattern) {
+    return false;
+  }
+
+  if (pattern.startsWith('*.')) {
+    const suffix = pattern.slice(1);
+    return host.endsWith(suffix) && host.length > suffix.length;
+  }
+
+  return host === pattern;
+}
+
 function getAccessIssuer(jwksUrl: string): string {
   return jwksUrl.replace(/\/cdn-cgi\/access\/certs\/?$/, '');
 }
@@ -25,6 +38,15 @@ function parseHostList(rawValue: string): string[] {
 
 function normalizeHost(hostHeader: string): string {
   return hostHeader.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
+}
+
+function isLocalDevelopmentHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.127.0.0.1')
+  );
 }
 
 function getAccessToken(event: H3Event): string | undefined {
@@ -48,10 +70,18 @@ export default defineEventHandler(async (event) => {
   const requestHost = normalizeHost(
     String(getHeader(event, 'x-forwarded-host') || getHeader(event, 'host') || '')
   );
+  const requestUrlHost = normalizeHost(getRequestURL(event).host || '');
 
-  if (allowedHosts.length > 0 && requestHost && !allowedHosts.includes(requestHost)) {
+  // Skip redirect and access check for localhost during development
+  if (isLocalDevelopmentHost(requestUrlHost)) {
+    return;
+  }
+
+  const hostIsAllowed = allowedHosts.some((pattern) => matchesHostPattern(requestHost, pattern));
+  if (allowedHosts.length > 0 && requestHost && !hostIsAllowed) {
     const url = getRequestURL(event);
-    const canonicalHost = allowedHosts[0];
+    const canonicalHost =
+      allowedHosts.find((pattern) => !pattern.startsWith('*.')) ?? allowedHosts[0];
     const redirectTarget = `${url.protocol}//${canonicalHost}${url.pathname}${url.search}`;
     return sendRedirect(event, redirectTarget, 308);
   }
@@ -60,7 +90,7 @@ export default defineEventHandler(async (event) => {
     String(config.cloudflareAccessEnforce || '')
       .trim()
       .toLowerCase() === 'true';
-  const requiresAccess = protectedHosts.includes(requestHost);
+  const requiresAccess = protectedHosts.some((pattern) => matchesHostPattern(requestHost, pattern));
   if (!shouldEnforceAccess || !requiresAccess) {
     return;
   }

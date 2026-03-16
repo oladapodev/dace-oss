@@ -41,6 +41,13 @@ export const ChatSession = __t.object("ChatSession", {
 });
 export type ChatSession = __Infer<typeof ChatSession>;
 
+export const LoginAttempt = __t.object("LoginAttempt", {
+  sender: __t.identity(),
+  attempts: __t.u32(),
+  lastAttemptAt: __t.timestamp(),
+});
+export type LoginAttempt = __Infer<typeof LoginAttempt>;
+
 export const Message = __t.object("Message", {
   id: __t.u64(),
   senderSlot: __t.u8(),

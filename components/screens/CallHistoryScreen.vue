@@ -1,6 +1,8 @@
 <template>
   <div class="absolute inset-0 z-20 flex flex-col bg-white font-['Rethink_Sans']">
-    <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+    <div
+      class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur"
+    >
       <button
         class="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100"
         @click="emit('close')"
@@ -13,7 +15,10 @@
     </div>
 
     <div class="flex-1 overflow-y-auto px-4 pb-4 pt-3">
-      <div v-if="callHistory.length === 0" class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+      <div
+        v-if="callHistory.length === 0"
+        class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500"
+      >
         No calls yet.
       </div>
 
@@ -44,11 +49,7 @@
               class="h-4 w-4"
               :class="statusIconClass(item.status)"
             />
-            <Phone
-              v-else
-              class="h-4 w-4"
-              :class="statusIconClass(item.status)"
-            />
+            <Phone v-else class="h-4 w-4" :class="statusIconClass(item.status)" />
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">

@@ -567,12 +567,10 @@ export function useStreamVideo(
       return;
     }
 
-    const localParticipant = call.state.localParticipant as
-      | { sessionId?: string }
-      | undefined;
-    const remoteParticipant = call.state.participants.find((participant) => !participant.isLocalParticipant) as
-      | { sessionId?: string }
-      | undefined;
+    const localParticipant = call.state.localParticipant as { sessionId?: string } | undefined;
+    const remoteParticipant = call.state.participants.find(
+      (participant) => !participant.isLocalParticipant
+    ) as { sessionId?: string } | undefined;
 
     const localSessionId = localParticipant?.sessionId || '';
     const remoteSessionId = remoteParticipant?.sessionId || '';
@@ -699,11 +697,7 @@ export function useStreamVideo(
     attachStream(localVideoElement.value, localVideoStream, true);
     // Keep video muted to satisfy autoplay policies; remote audio is rendered via remoteAudioElement.
     attachStream(remoteVideoElement.value, remoteVideoStream, true);
-    attachStream(
-      remoteAudioElement.value,
-      remoteAudioStream,
-      false
-    );
+    attachStream(remoteAudioElement.value, remoteAudioStream, false);
 
     startMicMeter(localAudioStream, call.microphone.enabled);
   }
