@@ -358,7 +358,10 @@ export async function claimLegacyTenantByOwnerEmail(
     .prepare(
       `SELECT subdomain, database_name, status, created_at, provisioning_error, first_name, second_name, owner_subject, owner_email
        FROM control_plane_tenants
-       WHERE owner_email = ?1`
+       WHERE owner_email = ?1
+         AND owner_subject LIKE 'legacy-email:%'
+       ORDER BY created_at ASC
+       LIMIT 1`
     )
     .bind(normalizedEmail)
     .first<ControlPlaneTenantRow>();
