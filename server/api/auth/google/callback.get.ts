@@ -8,7 +8,7 @@ import {
 } from 'h3';
 import { createControlPlaneSession } from '../../../utils/control-plane-session';
 import { exchangeGoogleCode } from '../../../utils/google-auth';
-import { getPrimaryControlPlaneHost } from '../../../utils/host';
+import { getPrimaryControlPlaneHost, isControlPlaneHost, resolveRequestHost } from '../../../utils/host';
 
 const GOOGLE_STATE_COOKIE = 'dace_google_state';
 
@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
   });
 
   const url = getRequestURL(event);
-  const controlPlaneHost = getPrimaryControlPlaneHost(event);
-  return sendRedirect(event, `${url.protocol}//${controlPlaneHost}/`, 302);
+  const requestHost = resolveRequestHost(event);
+  const redirectHost = isControlPlaneHost(event, requestHost) ? url.host : getPrimaryControlPlaneHost(event);
+  return sendRedirect(event, `${url.protocol}//${redirectHost}/`, 302);
 });

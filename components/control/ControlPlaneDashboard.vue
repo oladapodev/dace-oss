@@ -99,7 +99,7 @@
                   Your DACE
                 </p>
                 <p class="mt-2 text-xl font-semibold text-slate-950">
-                  {{ dashboard.tenant.subdomain }}.dace.lol
+                  {{ formatTenantHost(dashboard.tenant.subdomain) }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                   Status:
@@ -182,7 +182,7 @@
                   class="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
                   placeholder="alex-jamie"
                 />
-                <span class="text-sm font-medium text-slate-400">.dace.lol</span>
+                <span class="text-sm font-medium text-slate-400">{{ tenantHostSuffix }}</span>
               </div>
             </div>
 
@@ -263,7 +263,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import type { ControlPlaneUser, TenantRecord } from '../../types/control-plane';
 
 type DashboardPayload = {
@@ -301,6 +301,24 @@ const lastProvisioningResult = ref<{
   secondPin: string;
   tenantUrl: string;
 } | null>(null);
+const requestUrl = useRequestURL();
+const tenantHostSuffix = computed(() => {
+  const host = requestUrl.host;
+  if (!host) {
+    return '.dace.lol';
+  }
+
+  if (
+    requestUrl.hostname === 'localhost' ||
+    requestUrl.hostname === '127.0.0.1' ||
+    requestUrl.hostname.endsWith('.localhost') ||
+    requestUrl.hostname.endsWith('.127.0.0.1')
+  ) {
+    return `.${host}`;
+  }
+
+  return '.dace.lol';
+});
 
 watch(
   dashboard,
@@ -317,6 +335,8 @@ watch(
 const startGoogleSignIn = () => {
   window.location.href = dashboard.value?.loginPath ?? '/api/auth/google/start';
 };
+
+const formatTenantHost = (subdomain: string) => `${subdomain}${tenantHostSuffix.value}`;
 
 const logout = async () => {
   await $fetch('/api/auth/logout', { method: 'POST' });

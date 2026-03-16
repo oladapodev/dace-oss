@@ -40,6 +40,15 @@ function normalizeHost(hostHeader: string): string {
   return hostHeader.split(',')[0].trim().toLowerCase().replace(/:\d+$/, '');
 }
 
+function isLocalDevelopmentHost(host: string): boolean {
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.127.0.0.1')
+  );
+}
+
 function getAccessToken(event: H3Event): string | undefined {
   const headerToken = getHeader(event, 'cf-access-jwt-assertion');
   if (headerToken && headerToken.trim().length > 0) {
@@ -64,12 +73,7 @@ export default defineEventHandler(async (event) => {
   const requestUrlHost = normalizeHost(getRequestURL(event).host || '');
 
   // Skip redirect and access check for localhost during development
-  if (
-    requestHost === 'localhost' ||
-    requestHost === '127.0.0.1' ||
-    requestUrlHost === 'localhost' ||
-    requestUrlHost === '127.0.0.1'
-  ) {
+  if (isLocalDevelopmentHost(requestHost) || isLocalDevelopmentHost(requestUrlHost)) {
     return;
   }
 

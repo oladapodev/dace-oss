@@ -163,6 +163,8 @@ Future route behavior:
   - route must require server-side Google session validation
   - route must validate subdomain format and uniqueness
   - route must prevent repeated provisioning races
+- Implementation status:
+  - verified locally on March 16, 2026 with signed-in control-plane sessions, active tenant records, and localhost tenant URL generation
 
 ### [ ] Task 1.4: Add wildcard domain routing
 
@@ -190,10 +192,12 @@ Future route behavior:
 - Security notes:
   - beta users must not be able to create multiple tenants or claim an existing subdomain
   - tenant setup must already be bound to the provisioning flow before the public subdomain is visited
+- Implementation status:
+  - verified locally on March 16, 2026 through Google sign-in, dashboard form submission, tenant status updates, and tenant-host resolution on `*.localhost`
 
 ## Phase 2: Security Hardening
 
-### Task 2.1: Replace or strengthen PIN-based auth
+### [x] Task 2.1: Replace or strengthen PIN-based auth
 
 - Objective: move beyond the current 4-digit PIN model before public launch.
 - Systems/files likely affected: `spacetimedb/src/index.ts`, `views/Login.vue`, `components/screens/ChatBootstrapScreen.vue`, `components/AppContentLegacy.vue`, tests
@@ -205,6 +209,8 @@ Future route behavior:
 - Security notes:
   - brute-force protection is mandatory
   - the backend, not just the UI, must enforce the new rules
+- Implementation status:
+  - backend PIN login now enforces server-side cooldowns, failed-attempt tracking, and timed lockouts in `spacetimedb/src/index.ts`
 
 ### Task 2.2: Reduce token exposure
 
@@ -218,7 +224,7 @@ Future route behavior:
 - Security notes:
   - protecting against XSS-driven token theft is the primary reason for this task
 
-### Task 2.3: Add explicit security headers
+### [x] Task 2.3: Add explicit security headers
 
 - Objective: harden the public web surface before broader exposure.
 - Systems/files likely affected: `nuxt.config.ts`, future server middleware
@@ -229,6 +235,10 @@ Future route behavior:
   - the app still loads and functions correctly on Cloudflare Workers
 - Security notes:
   - CSP should be designed around current third-party integrations, not bolted on blindly
+- Implementation status:
+  - explicit security headers and a CSP are now applied in `server/middleware/security-headers.ts`
+  - verified locally on March 16, 2026 against both control-plane and tenant-host responses
+  - production build passed after the middleware was added
 
 ### Task 2.4: Unify Cloudflare Access and host protection
 
@@ -242,7 +252,7 @@ Future route behavior:
 - Security notes:
   - do not rely on implicit domain behavior
 
-### Task 2.5: Add tenant bootstrap ownership controls
+### [x] Task 2.5: Add tenant bootstrap ownership controls
 
 - Objective: prevent tenant setup races and accidental ownership issues.
 - Systems/files likely affected: future provisioning routes, `spacetimedb/src/index.ts`, future onboarding UI
@@ -254,6 +264,8 @@ Future route behavior:
 - Security notes:
   - this closes the current two-slot bootstrap takeover risk in a SaaS context
   - acceptable implementations are provisioning-time pre-seeding or a provisioning-bound setup token gate
+- Implementation status:
+  - provisioning now seeds tenant setup during the control-plane flow, and reducers still reject second bootstrap attempts once accounts exist
 
 ## Phase 3: Payments and Self-Serve Provisioning
 

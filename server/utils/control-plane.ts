@@ -16,6 +16,15 @@ type D1DatabaseLike = {
   prepare(query: string): D1PreparedStatement;
 };
 
+type SpacetimeApiError = {
+  ok?: boolean;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+};
+
 type ControlPlaneTenantRow = {
   subdomain: string;
   database_name: string;
@@ -38,6 +47,76 @@ export type ProvisionTenantInput = {
   secondName: string;
   secondPin: string;
 };
+
+type LocalControlPlaneStore = {
+  tenants: ControlPlaneTenantRow[];
+};
+
+function hasControlPlaneDbBinding(event: H3Event): boolean {
+  const env = event.context.cloudflare?.env as { CONTROL_PLANE_DB?: D1DatabaseLike } | undefined;
+  return Boolean(env?.CONTROL_PLANE_DB);
+}
+
+function canUseLocalControlPlaneStore(event: H3Event): boolean {
+  if (hasControlPlaneDbBinding(event)) {
+    return false;
+  }
+
+  const host = getRequestURL(event).hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.127.0.0.1')
+  );
+}
+
+function buildLocalDevelopmentDatabaseName(event: H3Event, subdomain: string): string {
+  const configured = String(useRuntimeConfig(event).public.defaultSpacetimeDbName || '').trim();
+  return configured || buildDatabaseName(subdomain);
+}
+
+function getProvisionedDatabaseName(event: H3Event, subdomain: string): string {
+  if (canUseLocalControlPlaneStore(event)) {
+    return buildLocalDevelopmentDatabaseName(event, subdomain);
+  }
+
+  return buildDatabaseName(subdomain);
+}
+
+async function getLocalControlPlaneStorePath(): Promise<string> {
+  const [{ join }, { cwd }] = await Promise.all([import('node:path'), import('node:process')]);
+  return join(cwd(), '.local', 'control-plane.json');
+}
+
+async function readLocalControlPlaneStore(): Promise<LocalControlPlaneStore> {
+  const [{ mkdir, readFile }, { dirname }] = await Promise.all([
+    import('node:fs/promises'),
+    import('node:path'),
+  ]);
+  const storePath = await getLocalControlPlaneStorePath();
+  await mkdir(dirname(storePath), { recursive: true });
+
+  try {
+    const raw = await readFile(storePath, 'utf8');
+    const parsed = JSON.parse(raw) as LocalControlPlaneStore;
+    return {
+      tenants: Array.isArray(parsed.tenants) ? parsed.tenants : [],
+    };
+  } catch {
+    return { tenants: [] };
+  }
+}
+
+async function writeLocalControlPlaneStore(store: LocalControlPlaneStore): Promise<void> {
+  const [{ mkdir, writeFile }, { dirname }] = await Promise.all([
+    import('node:fs/promises'),
+    import('node:path'),
+  ]);
+  const storePath = await getLocalControlPlaneStorePath();
+  await mkdir(dirname(storePath), { recursive: true });
+  await writeFile(storePath, JSON.stringify(store, null, 2), 'utf8');
+}
 
 function getDbBinding(event: H3Event): D1DatabaseLike {
   const env = event.context.cloudflare?.env as { CONTROL_PLANE_DB?: D1DatabaseLike } | undefined;
@@ -74,6 +153,28 @@ export async function ensureControlPlaneSchema(event: H3Event): Promise<D1Databa
     .prepare(
       `CREATE INDEX IF NOT EXISTS idx_control_plane_tenants_owner_email
        ON control_plane_tenants(owner_email)`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS control_plane_sessions (
+        session_id TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        name TEXT NOT NULL,
+        picture TEXT,
+        subject TEXT NOT NULL,
+        id_token TEXT NOT NULL,
+        expires_at INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      )`
+    )
+    .run();
+
+  await db
+    .prepare(
+      `CREATE INDEX IF NOT EXISTS idx_control_plane_sessions_subject
+       ON control_plane_sessions(subject)`
     )
     .run();
 
@@ -140,6 +241,14 @@ function buildDatabaseName(subdomain: string): string {
   return `dace-${subdomain}`;
 }
 
+function parseSpacetimeApiError(rawText: string): SpacetimeApiError | null {
+  try {
+    return JSON.parse(rawText) as SpacetimeApiError;
+  } catch {
+    return null;
+  }
+}
+
 function isLocalMockProvisioningEnabled(event: H3Event): boolean {
   const config = useRuntimeConfig(event);
   const enabled =
@@ -158,6 +267,12 @@ export async function findTenantByOwnerSubject(
   event: H3Event,
   ownerSubject: string
 ): Promise<TenantRecord | null> {
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const row = store.tenants.find((tenant) => tenant.owner_subject === ownerSubject) ?? null;
+    return mapTenantRow(row);
+  }
+
   const db = await ensureControlPlaneSchema(event);
   const row = await findTenantRowByOwnerSubject(db, ownerSubject);
 
@@ -168,6 +283,12 @@ export async function findTenantBySubdomain(
   event: H3Event,
   subdomain: string
 ): Promise<TenantRecord | null> {
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const row = store.tenants.find((tenant) => tenant.subdomain === subdomain) ?? null;
+    return mapTenantRow(row);
+  }
+
   const db = await ensureControlPlaneSchema(event);
   const row = await db
     .prepare(
@@ -202,6 +323,40 @@ async function upsertPendingTenant(
   input: ProvisionTenantInput,
   mode: ProvisioningMode
 ): Promise<void> {
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+
+    if (mode === 'retry_failed') {
+      store.tenants = store.tenants.map((tenant) =>
+        tenant.owner_subject === input.ownerSubject
+          ? {
+              ...tenant,
+              status: 'pending',
+              provisioning_error: null,
+              first_name: input.firstName,
+              second_name: input.secondName,
+            }
+          : tenant
+      );
+      await writeLocalControlPlaneStore(store);
+      return;
+    }
+
+    store.tenants.push({
+      subdomain: input.subdomain,
+      database_name: getProvisionedDatabaseName(event, input.subdomain),
+      owner_subject: input.ownerSubject,
+      owner_email: input.ownerEmail,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+      provisioning_error: null,
+      first_name: input.firstName,
+      second_name: input.secondName,
+    });
+    await writeLocalControlPlaneStore(store);
+    return;
+  }
+
   const db = await ensureControlPlaneSchema(event);
 
   if (mode === 'retry_failed') {
@@ -253,6 +408,21 @@ async function updateTenantStatus(
   status: TenantStatus,
   provisioningError?: string
 ): Promise<void> {
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    store.tenants = store.tenants.map((tenant) =>
+      tenant.subdomain === subdomain
+        ? {
+            ...tenant,
+            status,
+            provisioning_error: provisioningError ?? null,
+          }
+        : tenant
+    );
+    await writeLocalControlPlaneStore(store);
+    return;
+  }
+
   const db = await ensureControlPlaneSchema(event);
   await db
     .prepare(
@@ -268,6 +438,37 @@ async function assertProvisioningAllowed(
   event: H3Event,
   input: ProvisionTenantInput
 ): Promise<ProvisioningMode> {
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const existingTenant = store.tenants.find((tenant) => tenant.owner_subject === input.ownerSubject);
+    if (existingTenant) {
+      if (existingTenant.status === 'failed') {
+        if (existingTenant.subdomain !== input.subdomain) {
+          throw createError({
+            statusCode: 409,
+            statusMessage: `Retry the failed setup with ${existingTenant.subdomain}.dace.lol.`,
+          });
+        }
+        return 'retry_failed';
+      }
+
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'This beta account already owns a DACE subdomain.',
+      });
+    }
+
+    const sameSubdomain = store.tenants.find((tenant) => tenant.subdomain === input.subdomain);
+    if (sameSubdomain) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'That subdomain is already taken.',
+      });
+    }
+
+    return 'fresh';
+  }
+
   const db = await ensureControlPlaneSchema(event);
   const existingTenant = await findTenantRowByOwnerSubject(db, input.ownerSubject);
   if (existingTenant) {
@@ -302,7 +503,7 @@ async function publishSpacetimeModule(
   event: H3Event,
   databaseName: string,
   ownerIdToken: string
-): Promise<void> {
+): Promise<'created' | 'already_exists'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
   const bundleUrl = new URL('/__spacetimedb/bundle.js', getRequestURL(event));
@@ -327,14 +528,25 @@ async function publishSpacetimeModule(
 
   if (!response.ok) {
     const details = await response.text();
+    const parsed = parseSpacetimeApiError(details);
+    if (parsed?.error?.code === 'UNIQUE_CONSTRAINT') {
+      return 'already_exists';
+    }
+
     throw createError({
       statusCode: 502,
-      statusMessage: `SpacetimeDB publish failed: ${details || response.statusText}`,
+      statusMessage:
+        parsed?.error?.message || `SpacetimeDB publish failed: ${details || response.statusText}`,
     });
   }
+
+  return 'created';
 }
 
-async function bootstrapTenantData(event: H3Event, input: ProvisionTenantInput): Promise<void> {
+async function bootstrapTenantData(
+  event: H3Event,
+  input: ProvisionTenantInput
+): Promise<'bootstrapped' | 'already_bootstrapped'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
   const databaseName = buildDatabaseName(input.subdomain);
@@ -356,11 +568,19 @@ async function bootstrapTenantData(event: H3Event, input: ProvisionTenantInput):
 
   if (!response.ok) {
     const details = await response.text();
+    const parsed = parseSpacetimeApiError(details);
+    if (parsed?.error?.message === 'Chat setup is already complete') {
+      return 'already_bootstrapped';
+    }
+
     throw createError({
       statusCode: 502,
-      statusMessage: `SpacetimeDB bootstrap failed: ${details || response.statusText}`,
+      statusMessage:
+        parsed?.error?.message || `SpacetimeDB bootstrap failed: ${details || response.statusText}`,
     });
   }
+
+  return 'bootstrapped';
 }
 
 export async function provisionTenant(event: H3Event, rawInput: ProvisionTenantInput) {
@@ -387,12 +607,14 @@ export async function provisionTenant(event: H3Event, rawInput: ProvisionTenantI
 
   // TODO(LOCAL_MOCK_PROVISIONING_REMOVE_AFTER_BETA): Remove this temporary branch
   // once local provisioning can always use real Google tokens in development.
-  if (isLocalMockProvisioningEnabled(event)) {
+  const databaseName = getProvisionedDatabaseName(event, input.subdomain);
+
+  if (isLocalMockProvisioningEnabled(event) || (canUseLocalControlPlaneStore(event) && !input.ownerIdToken)) {
     await updateTenantStatus(event, input.subdomain, 'active');
     return {
       tenant: {
         subdomain: input.subdomain,
-        databaseName: buildDatabaseName(input.subdomain),
+        databaseName,
         status: 'active' as const,
         createdAt: new Date().toISOString(),
         provisioningError: null,
@@ -404,14 +626,14 @@ export async function provisionTenant(event: H3Event, rawInput: ProvisionTenantI
   }
 
   try {
-    await publishSpacetimeModule(event, buildDatabaseName(input.subdomain), input.ownerIdToken);
+    await publishSpacetimeModule(event, databaseName, input.ownerIdToken);
     await bootstrapTenantData(event, input);
     await updateTenantStatus(event, input.subdomain, 'active');
 
     return {
       tenant: {
         subdomain: input.subdomain,
-        databaseName: buildDatabaseName(input.subdomain),
+        databaseName,
         status: 'active' as const,
         createdAt: new Date().toISOString(),
         provisioningError: null,

@@ -50,6 +50,16 @@ export function getPrimaryControlPlaneHost(event: H3Event): string {
 }
 
 export function getTenantBaseDomain(event: H3Event): string {
+  const requestHost = resolveRequestHost(event);
+  if (
+    requestHost === 'localhost' ||
+    requestHost === '127.0.0.1' ||
+    requestHost.endsWith('.localhost') ||
+    requestHost.endsWith('.127.0.0.1')
+  ) {
+    return requestHost.includes('127.0.0.1') ? '127.0.0.1' : 'localhost';
+  }
+
   const config = useRuntimeConfig(event);
   return String(config.tenantBaseDomain || 'dace.lol')
     .trim()
@@ -72,7 +82,9 @@ export function extractTenantSubdomain(event: H3Event, host: string): string | n
 }
 
 export function buildTenantUrl(event: H3Event, subdomain: string): string {
-  const protocol = getRequestURL(event).protocol;
+  const url = getRequestURL(event);
+  const protocol = url.protocol;
   const baseDomain = getTenantBaseDomain(event);
-  return `${protocol}//${subdomain}.${baseDomain}`;
+  const port = url.port ? `:${url.port}` : '';
+  return `${protocol}//${subdomain}.${baseDomain}${port}`;
 }

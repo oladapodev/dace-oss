@@ -1,11 +1,9 @@
-import { useWebHaptics } from 'web-haptics/vue';
+import { defineNuxtPlugin } from '#app';
 
 export default defineNuxtPlugin(() => {
   if (!import.meta.client) {
     return;
   }
-
-  const { trigger } = useWebHaptics();
   let lastTriggerAt = 0;
 
   const onPointerDown = (event: PointerEvent) => {
@@ -32,7 +30,9 @@ export default defineNuxtPlugin(() => {
 
     lastTriggerAt = now;
     try {
-      trigger();
+      if ('vibrate' in navigator) {
+        navigator.vibrate(10);
+      }
     } catch {
       // Ignore devices that do not support haptics.
     }
