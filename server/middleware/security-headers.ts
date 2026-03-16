@@ -13,12 +13,12 @@ function buildContentSecurityPolicy(event: H3Event): string {
     url.hostname.endsWith('.localhost') ||
     url.hostname.endsWith('.127.0.0.1');
 
-  const scriptSrc = ["'self'", "'unsafe-inline'"];
-  if (isLocalDev) {
-    scriptSrc.push("'unsafe-eval'");
-  }
+  // The generated client bundle and the current SpacetimeDB runtime still rely on
+  // Function(...) in production, so unsafe-eval is required until that dependency changes.
+  const scriptSrc = ["'self'", "'unsafe-inline'", "'unsafe-eval'"];
+  scriptSrc.push('https://static.cloudflareinsights.com');
 
-  const connectSrc = ["'self'", 'https:', 'wss:'];
+  const connectSrc = ["'self'", 'https:', 'wss:', 'https://cloudflareinsights.com'];
   if (isLocalDev) {
     connectSrc.push('http:', 'ws:');
   }
