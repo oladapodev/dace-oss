@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { Identity } from 'spacetimedb';
 import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from '../../module_bindings';
@@ -68,19 +68,33 @@ const connectionBuilder =
         .onConnectError(onConnectError)
     : undefined;
 
-if (import.meta.client) {
-  const reconnect = () => {
-    if (disconnected) {
-      window.location.reload();
-    }
-  };
+const reconnect = () => {
+  if (disconnected) {
+    window.location.reload();
+  }
+};
 
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      reconnect();
-    }
-  });
+const handleVisibilityChange = () => {
+  if (!document.hidden) {
+    reconnect();
+  }
+};
 
+onMounted(() => {
+  if (!import.meta.client) {
+    return;
+  }
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('online', reconnect);
-}
+});
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) {
+    return;
+  }
+
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
+  window.removeEventListener('online', reconnect);
+});
 </script>

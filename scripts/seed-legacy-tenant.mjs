@@ -57,7 +57,10 @@ INSERT INTO control_plane_tenants (
 )
 ON CONFLICT(subdomain) DO UPDATE SET
   database_name = excluded.database_name,
-  owner_subject = excluded.owner_subject,
+  owner_subject = CASE
+    WHEN control_plane_tenants.owner_subject LIKE 'legacy-email:%' THEN excluded.owner_subject
+    ELSE control_plane_tenants.owner_subject
+  END,
   owner_email = excluded.owner_email,
   status = excluded.status,
   provisioning_error = NULL,

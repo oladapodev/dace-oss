@@ -241,6 +241,10 @@ function buildDatabaseName(subdomain: string): string {
   return `dace-${subdomain}`;
 }
 
+function isLegacyOwnerSubject(value: string): boolean {
+  return value.startsWith('legacy-email:');
+}
+
 function parseSpacetimeApiError(rawText: string): SpacetimeApiError | null {
   try {
     return JSON.parse(rawText) as SpacetimeApiError;
@@ -279,7 +283,42 @@ export async function findTenantByOwnerSubject(
   return mapTenantRow(row);
 }
 
-async function claimTenantByOwnerEmail(
+export async function findLegacyTenantByOwnerEmail(
+  event: H3Event,
+  ownerEmail: string
+): Promise<TenantRecord | null> {
+  const normalizedEmail = ownerEmail.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  if (canUseLocalControlPlaneStore(event)) {
+    const store = await readLocalControlPlaneStore();
+    const row =
+      store.tenants.find(
+        (tenant) =>
+          tenant.owner_email === normalizedEmail && isLegacyOwnerSubject(tenant.owner_subject)
+      ) ?? null;
+    return mapTenantRow(row);
+  }
+
+  const db = await ensureControlPlaneSchema(event);
+  const row = await db
+    .prepare(
+      `SELECT subdomain, database_name, status, created_at, provisioning_error, first_name, second_name, owner_subject, owner_email
+       FROM control_plane_tenants
+       WHERE owner_email = ?1
+         AND owner_subject LIKE 'legacy-email:%'
+       ORDER BY created_at ASC
+       LIMIT 1`
+    )
+    .bind(normalizedEmail)
+    .first<ControlPlaneTenantRow>();
+
+  return mapTenantRow(row);
+}
+
+export async function claimLegacyTenantByOwnerEmail(
   event: H3Event,
   ownerSubject: string,
   ownerEmail: string
@@ -291,13 +330,17 @@ async function claimTenantByOwnerEmail(
 
   if (canUseLocalControlPlaneStore(event)) {
     const store = await readLocalControlPlaneStore();
-    const match = store.tenants.find((tenant) => tenant.owner_email === normalizedEmail) ?? null;
+    const match =
+      store.tenants.find(
+        (tenant) =>
+          tenant.owner_email === normalizedEmail && isLegacyOwnerSubject(tenant.owner_subject)
+      ) ?? null;
     if (!match) {
       return null;
     }
 
     store.tenants = store.tenants.map((tenant) =>
-      tenant.owner_email === normalizedEmail
+      tenant.subdomain === match.subdomain
         ? {
             ...tenant,
             owner_subject: ownerSubject,
@@ -328,26 +371,15 @@ async function claimTenantByOwnerEmail(
     .prepare(
       `UPDATE control_plane_tenants
        SET owner_subject = ?2
-       WHERE owner_email = ?1`
+       WHERE subdomain = ?1
+         AND owner_email = ?3
+         AND owner_subject = ?4`
     )
-    .bind(normalizedEmail, ownerSubject)
+    .bind(row.subdomain, ownerSubject, normalizedEmail, row.owner_subject)
     .run();
 
   const updated = await findTenantRowByOwnerSubject(db, ownerSubject);
   return mapTenantRow(updated);
-}
-
-export async function findTenantByOwnerIdentity(
-  event: H3Event,
-  ownerSubject: string,
-  ownerEmail: string
-): Promise<TenantRecord | null> {
-  const bySubject = await findTenantByOwnerSubject(event, ownerSubject);
-  if (bySubject) {
-    return bySubject;
-  }
-
-  return claimTenantByOwnerEmail(event, ownerSubject, ownerEmail);
 }
 
 export async function findTenantBySubdomain(
@@ -509,11 +541,7 @@ async function assertProvisioningAllowed(
   event: H3Event,
   input: ProvisionTenantInput
 ): Promise<ProvisioningMode> {
-  const existingClaimedTenant = await findTenantByOwnerIdentity(
-    event,
-    input.ownerSubject,
-    input.ownerEmail
-  );
+  const existingClaimedTenant = await findTenantByOwnerSubject(event, input.ownerSubject);
   if (existingClaimedTenant) {
     if (existingClaimedTenant.status === 'failed') {
       if (existingClaimedTenant.subdomain !== input.subdomain) {
@@ -528,6 +556,14 @@ async function assertProvisioningAllowed(
     throw createError({
       statusCode: 409,
       statusMessage: 'This beta account already owns a DACE subdomain.',
+    });
+  }
+
+  const existingLegacyTenant = await findLegacyTenantByOwnerEmail(event, input.ownerEmail);
+  if (existingLegacyTenant) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `Claim your existing DACE at ${existingLegacyTenant.subdomain}.dace.lol before creating another one.`,
     });
   }
 

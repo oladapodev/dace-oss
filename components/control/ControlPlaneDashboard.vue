@@ -162,8 +162,33 @@
             </p>
           </div>
 
+          <div
+            v-if="!dashboard.tenant && dashboard.legacyTenant"
+            class="mt-8 rounded-3xl border border-sky-200 bg-sky-50/70 p-5"
+          >
+            <p class="text-sm font-semibold text-sky-950">Your original DACE is ready to attach.</p>
+            <p class="mt-2 text-sm leading-6 text-sky-800">
+              We found a legacy DACE instance for this Google account at
+              <span class="font-semibold">{{ formatTenantHost(dashboard.legacyTenant.subdomain) }}</span>.
+              Claim it first so
+              <span class="font-semibold">dace.lol</span>
+              can stay reserved for the control plane.
+            </p>
+            <button
+              type="button"
+              class="mt-4 inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="claimingLegacy"
+              @click="claimLegacyTenant"
+            >
+              {{ claimingLegacy ? 'Claiming your original DACE...' : 'Claim my original DACE' }}
+            </button>
+          </div>
+
           <form
-            v-if="!dashboard.tenant || dashboard.tenant.status === 'failed'"
+            v-if="
+              (!dashboard.tenant && !dashboard.legacyTenant) ||
+              dashboard.tenant?.status === 'failed'
+            "
             class="mt-8 space-y-5"
             @submit.prevent="provisionTenant"
           >
@@ -268,6 +293,8 @@ import type { ControlPlaneUser, TenantRecord } from '../../types/control-plane';
 
 type DashboardPayload = {
   authenticated: boolean;
+  legacyTenant: TenantRecord | null;
+  legacyTenantUrl: string | null;
   loginPath: string;
   tenant: TenantRecord | null;
   tenantUrl: string | null;
@@ -275,6 +302,12 @@ type DashboardPayload = {
 };
 
 type ProvisionResponse = {
+  ok: true;
+  tenant: TenantRecord;
+  tenantUrl: string;
+};
+
+type ClaimLegacyResponse = {
   ok: true;
   tenant: TenantRecord;
   tenantUrl: string;
@@ -295,6 +328,7 @@ const form = reactive({
 });
 
 const submitting = ref(false);
+const claimingLegacy = ref(false);
 const formError = ref('');
 const lastProvisioningResult = ref<{
   firstPin: string;
@@ -342,6 +376,22 @@ const logout = async () => {
   await $fetch('/api/auth/logout', { method: 'POST' });
   lastProvisioningResult.value = null;
   await refresh();
+};
+
+const claimLegacyTenant = async () => {
+  formError.value = '';
+  claimingLegacy.value = true;
+
+  try {
+    await $fetch<ClaimLegacyResponse>('/api/control-plane/claim-legacy', {
+      method: 'POST',
+    });
+    await refresh();
+  } catch (error) {
+    formError.value = error instanceof Error ? error.message : 'Legacy claim failed.';
+  } finally {
+    claimingLegacy.value = false;
+  }
 };
 
 const provisionTenant = async () => {
