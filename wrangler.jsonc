@@ -9,16 +9,29 @@
     {
       "pattern": "dace.lol",
       "custom_domain": true
+    },
+    {
+      "pattern": "*.dace.lol/*",
+      "zone_name": "dace.lol"
     }
   ],
   "assets": {
     "directory": ".output/public",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "CONTROL_PLANE_DB",
+      "database_name": "dace-control-plane",
+      "database_id": "72270d2a-87b8-4d4a-9c3e-98a1ced55fbb"
+    }
+  ],
   "vars": {
     "NUXT_PUBLIC_SPACETIMEDB_HOST": "https://maincloud.spacetimedb.com",
     "NUXT_PUBLIC_SPACETIMEDB_DB_NAME": "dace",
-    "NUXT_ALLOWED_HOSTS": "dace.lol,dace.oladapo.workers.dev",
+    "NUXT_ALLOWED_HOSTS": "dace.lol,*.dace.lol,dace.oladapo.workers.dev",
+    "NUXT_CONTROL_PLANE_HOSTS": "dace.lol,dace.oladapo.workers.dev",
+    "NUXT_TENANT_BASE_DOMAIN": "dace.lol",
     "NUXT_CLOUDFLARE_ACCESS_PROTECTED_HOSTS": "dace.oladapo.workers.dev",
     "NUXT_CLOUDFLARE_ACCESS_ENFORCE": "true",
     "NUXT_CLOUDFLARE_ACCESS_AUD": "69981186254a4fbf2f45f358284515aa9f28e2d2d880ded0f6fd89c08c8f0a06",

@@ -5,6 +5,45 @@ const appTagline = 'DACE: DAvid & graCE private chat and calling app.';
 const siteUrl = 'https://dace.lol';
 const ogImageUrl = `${siteUrl}/og-preview.jpg`;
 const twitterImageUrl = `${siteUrl}/og-preview-twitter.jpg`;
+const enablePwa = process.env.ENABLE_PWA === 'true';
+const pwaConfig = enablePwa
+  ? {
+      pwa: {
+        registerType: 'autoUpdate' as const,
+        manifest: {
+          name: appName,
+          short_name: 'DACE',
+          description: appTagline,
+          theme_color: '#a855f7',
+          background_color: '#ffffff',
+          display: 'standalone' as const,
+          start_url: '/',
+          scope: '/',
+          icons: [
+            {
+              src: '/favicon-192.webp',
+              sizes: '192x192',
+              type: 'image/webp',
+              purpose: 'any',
+            },
+            {
+              src: '/favicon-512.webp',
+              sizes: '512x512',
+              type: 'image/webp',
+              purpose: 'any maskable',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+        },
+        devOptions: {
+          enabled: false,
+          type: 'module' as const,
+        },
+      },
+    }
+  : {};
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-01-01',
@@ -53,7 +92,16 @@ export default defineNuxtConfig({
     streamApiSecret: process.env.STREAM_API_SECRET ?? '',
     streamCallType: process.env.STREAM_CALL_TYPE ?? 'default',
     streamTokenTtlSeconds: Number(process.env.STREAM_TOKEN_TTL_SECONDS ?? 3600),
-    allowedHosts: process.env.ALLOWED_HOSTS ?? process.env.NUXT_ALLOWED_HOSTS ?? 'dace.lol',
+    allowedHosts:
+      process.env.ALLOWED_HOSTS ??
+      process.env.NUXT_ALLOWED_HOSTS ??
+      'dace.lol,*.dace.lol,dace.oladapo.workers.dev',
+    controlPlaneHosts:
+      process.env.CONTROL_PLANE_HOSTS ??
+      process.env.NUXT_CONTROL_PLANE_HOSTS ??
+      'dace.lol,dace.oladapo.workers.dev',
+    tenantBaseDomain:
+      process.env.TENANT_BASE_DOMAIN ?? process.env.NUXT_TENANT_BASE_DOMAIN ?? 'dace.lol',
     cloudflareAccessProtectedHosts:
       process.env.CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
       process.env.NUXT_CLOUDFLARE_ACCESS_PROTECTED_HOSTS ??
@@ -66,13 +114,18 @@ export default defineNuxtConfig({
       process.env.CLOUDFLARE_ACCESS_AUD ?? process.env.NUXT_CLOUDFLARE_ACCESS_AUD ?? '',
     cloudflareAccessJwksUrl:
       process.env.CLOUDFLARE_ACCESS_JWKS_URL ?? process.env.NUXT_CLOUDFLARE_ACCESS_JWKS_URL ?? '',
+    googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+    googleRedirectUri:
+      process.env.GOOGLE_REDIRECT_URI ?? process.env.NUXT_GOOGLE_REDIRECT_URI ?? '',
+    controlPlaneSessionSecret: process.env.CONTROL_PLANE_SESSION_SECRET ?? '',
     public: {
       spacetimeHost:
         process.env.NUXT_PUBLIC_SPACETIMEDB_HOST ??
         process.env.VITE_SPACETIMEDB_HOST ??
         process.env.SPACETIMEDB_HOST ??
         'https://maincloud.spacetimedb.com',
-      spacetimeDbName:
+      defaultSpacetimeDbName:
         process.env.NUXT_PUBLIC_SPACETIMEDB_DB_NAME ??
         process.env.VITE_SPACETIMEDB_DB_NAME ??
         process.env.SPACETIMEDB_DB_NAME ??
@@ -83,46 +136,19 @@ export default defineNuxtConfig({
   devServer: {
     port: 5173,
   },
-  modules: ['@nuxt/eslint', '@vite-pwa/nuxt'],
-  pwa: {
-    registerType: 'autoUpdate',
-    manifest: {
-      name: appName,
-      short_name: 'DACE',
-      description: appTagline,
-      theme_color: '#a855f7',
-      background_color: '#ffffff',
-      display: 'standalone',
-      start_url: '/',
-      scope: '/',
-      icons: [
-        {
-          src: '/favicon-192.webp',
-          sizes: '192x192',
-          type: 'image/webp',
-          purpose: 'any',
-        },
-        {
-          src: '/favicon-512.webp',
-          sizes: '512x512',
-          type: 'image/webp',
-          purpose: 'any maskable',
-        },
-      ],
-    },
-    workbox: {
-      additionalManifestEntries: [{ url: '/', revision: null }],
-      globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-    },
-    devOptions: {
-      enabled: false,
-      type: 'module',
-    },
-  },
+  modules: ['@nuxt/eslint', ...(enablePwa ? ['@vite-pwa/nuxt'] : [])],
+  ...pwaConfig,
   nitro: {
+    preset: 'cloudflare_module',
     cloudflare: {
       nodeCompat: true,
     },
+    publicAssets: [
+      {
+        dir: 'spacetimedb/dist',
+        baseURL: '/__spacetimedb',
+      },
+    ],
   },
   css: ['~/assets/css/main.css'],
   vite: {

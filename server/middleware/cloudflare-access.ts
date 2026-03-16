@@ -12,6 +12,19 @@ import {
 let cachedJwksUrl = '';
 let cachedJwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 
+function matchesHostPattern(host: string, pattern: string): boolean {
+  if (!pattern) {
+    return false;
+  }
+
+  if (pattern.startsWith('*.')) {
+    const suffix = pattern.slice(1);
+    return host.endsWith(suffix) && host.length > suffix.length;
+  }
+
+  return host === pattern;
+}
+
 function getAccessIssuer(jwksUrl: string): string {
   return jwksUrl.replace(/\/cdn-cgi\/access\/certs\/?$/, '');
 }
@@ -49,9 +62,10 @@ export default defineEventHandler(async (event) => {
     String(getHeader(event, 'x-forwarded-host') || getHeader(event, 'host') || '')
   );
 
-  if (allowedHosts.length > 0 && requestHost && !allowedHosts.includes(requestHost)) {
+  const hostIsAllowed = allowedHosts.some((pattern) => matchesHostPattern(requestHost, pattern));
+  if (allowedHosts.length > 0 && requestHost && !hostIsAllowed) {
     const url = getRequestURL(event);
-    const canonicalHost = allowedHosts[0];
+    const canonicalHost = allowedHosts.find((pattern) => !pattern.startsWith('*.')) ?? allowedHosts[0];
     const redirectTarget = `${url.protocol}//${canonicalHost}${url.pathname}${url.search}`;
     return sendRedirect(event, redirectTarget, 308);
   }
@@ -60,7 +74,7 @@ export default defineEventHandler(async (event) => {
     String(config.cloudflareAccessEnforce || '')
       .trim()
       .toLowerCase() === 'true';
-  const requiresAccess = protectedHosts.includes(requestHost);
+  const requiresAccess = protectedHosts.some((pattern) => matchesHostPattern(requestHost, pattern));
   if (!shouldEnforceAccess || !requiresAccess) {
     return;
   }

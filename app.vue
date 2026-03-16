@@ -1,5 +1,11 @@
 <template>
-  <ClientOnly>
+  <ControlPlaneDashboard v-if="appContext?.mode === 'control'" />
+  <TenantPendingScreen
+    v-else-if="appContext?.mode === 'tenant' && appContext.tenant.status !== 'active'"
+    :details="appContext.tenant"
+  />
+  <UnknownTenantScreen v-else-if="appContext?.mode === 'unknown'" :host="appContext.host" />
+  <ClientOnly v-else>
     <SpacetimeDBProvider v-if="connectionBuilder" :connection-builder="connectionBuilder">
       <AppContentLegacy />
     </SpacetimeDBProvider>
@@ -10,26 +16,37 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Identity } from 'spacetimedb';
 import { SpacetimeDBProvider } from 'spacetimedb/vue';
 import { DbConnection, type ErrorContext } from './module_bindings';
+import type { AppContextPayload } from './types/control-plane';
+
+const { data: appContext } = await useFetch<AppContextPayload>('/api/app-context');
 
 const runtimeConfig = useRuntimeConfig();
-const RAW_HOST = runtimeConfig.public.spacetimeHost ?? 'https://maincloud.spacetimedb.com';
-const HOST = RAW_HOST.replace(/^wss:\/\//, 'https://').replace(/^ws:\/\//, 'http://');
-const DB_NAME = runtimeConfig.public.spacetimeDbName ?? 'dace';
-const TOKEN_KEY = `${HOST}/${DB_NAME}/auth_token`;
+const rawHost = runtimeConfig.public.spacetimeHost ?? 'https://maincloud.spacetimedb.com';
+const spacetimeHost = rawHost.replace(/^wss:\/\//, 'https://').replace(/^ws:\/\//, 'http://');
+const activeTenant = computed(() =>
+  appContext.value?.mode === 'tenant' && appContext.value.tenant.status === 'active'
+    ? appContext.value.tenant
+    : null
+);
+const databaseName = computed(
+  () => activeTenant.value?.databaseName ?? runtimeConfig.public.defaultSpacetimeDbName ?? 'dace'
+);
+const tokenKey = computed(() => `${spacetimeHost}/${databaseName.value}/auth_token`);
 
 const onConnect = (_conn: DbConnection, identity: Identity, token: string) => {
-  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(tokenKey.value, token);
   console.log('Connected to SpacetimeDB with identity:', identity.toHexString());
 };
 
-let _disconnected = false;
+let disconnected = false;
 
 const onDisconnect = (...args: unknown[]) => {
   console.log('Disconnected from SpacetimeDB', ...args);
-  _disconnected = true;
+  disconnected = true;
 };
 
 const onConnectError = (_ctx: ErrorContext, err: unknown) => {
@@ -41,26 +58,30 @@ const onConnectError = (_ctx: ErrorContext, err: unknown) => {
         : String(err);
   console.log('Error connecting to SpacetimeDB:', message, err);
 
-  // Stale/invalid tokens can trigger immediate disconnects.
-  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(tokenKey.value);
 };
 
-const connectionBuilder = import.meta.client
-  ? DbConnection.builder()
-      .withUri(HOST)
-      .withDatabaseName(DB_NAME)
-      .withToken(localStorage.getItem(TOKEN_KEY) || undefined)
-      .onConnect(onConnect)
-      .onDisconnect(onDisconnect)
-      .onConnectError(onConnectError)
-  : undefined;
+const connectionBuilder =
+  import.meta.client && activeTenant.value
+    ? DbConnection.builder()
+        .withUri(spacetimeHost)
+        .withDatabaseName(databaseName.value)
+        .withToken(localStorage.getItem(tokenKey.value) || undefined)
+        .onConnect(onConnect)
+        .onDisconnect(onDisconnect)
+        .onConnectError(onConnectError)
+    : undefined;
 
 if (import.meta.client) {
   const reconnect = () => {
-    if (_disconnected) window.location.reload();
+    if (disconnected) {
+      window.location.reload();
+    }
   };
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) reconnect();
+    if (!document.hidden) {
+      reconnect();
+    }
   });
   window.addEventListener('online', reconnect);
 }
