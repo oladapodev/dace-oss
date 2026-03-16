@@ -1,3 +1,4 @@
+import { useStorage } from 'nitropack/runtime';
 import { createError, getRequestURL } from 'h3';
 import type { H3Event } from 'h3';
 import type { TenantRecord, TenantStatus } from '../../types/control-plane';
@@ -638,24 +639,21 @@ async function publishSpacetimeModule(
 ): Promise<'created' | 'already_exists'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
-  const bundleUrl = new URL('/__spacetimedb/bundle.js', getRequestURL(event));
-  const bundleResponse = await fetch(bundleUrl);
-
-  if (!bundleResponse.ok) {
+  const spacetimeModuleBundle = await useStorage('/assets').getItem('spacetimedb/bundle.js');
+  if (typeof spacetimeModuleBundle !== 'string' || spacetimeModuleBundle.trim().length === 0) {
     throw createError({
       statusCode: 500,
-      statusMessage: `Unable to load the Spacetime module bundle from ${bundleUrl.pathname}.`,
+      statusMessage: 'Unable to load the bundled Spacetime module source.',
     });
   }
 
-  const moduleBundle = await bundleResponse.text();
   const response = await fetch(`${spacetimeHost}/v1/database/${databaseName}`, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${ownerIdToken}`,
       'Content-Type': 'application/javascript',
     },
-    body: moduleBundle,
+    body: spacetimeModuleBundle,
   });
 
   if (!response.ok) {

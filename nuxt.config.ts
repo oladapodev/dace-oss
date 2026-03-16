@@ -146,6 +146,12 @@ export default defineNuxtConfig({
     cloudflare: {
       nodeCompat: true,
     },
+    serverAssets: [
+      {
+        baseName: 'spacetimedb',
+        dir: 'spacetimedb/dist',
+      },
+    ],
     publicAssets: [
       {
         dir: 'spacetimedb/dist',
