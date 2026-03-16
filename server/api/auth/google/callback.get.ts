@@ -1,5 +1,6 @@
 import {
   createError,
+  deleteCookie,
   defineEventHandler,
   getCookie,
   getQuery,
@@ -24,6 +25,8 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'Google sign-in state validation failed.',
     });
   }
+
+  deleteCookie(event, GOOGLE_STATE_COOKIE, { path: '/' });
 
   const identity = await exchangeGoogleCode(event, code);
   await createControlPlaneSession(event, {

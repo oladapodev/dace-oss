@@ -1,4 +1,4 @@
-import { defineEventHandler } from 'h3';
+import { defineEventHandler, setResponseHeader } from 'h3';
 import type { AppContextPayload } from '../../types/control-plane';
 import { findTenantBySubdomain } from '../utils/control-plane';
 import {
@@ -10,6 +10,9 @@ import {
 import { getChatSession } from '../utils/chat-session';
 
 export default defineEventHandler(async (event): Promise<AppContextPayload> => {
+  setResponseHeader(event, 'Cache-Control', 'no-store, private');
+  setResponseHeader(event, 'Pragma', 'no-cache');
+
   const host = resolveRequestHost(event);
   if (isControlPlaneHost(event, host)) {
     return {

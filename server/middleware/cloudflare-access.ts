@@ -73,7 +73,7 @@ export default defineEventHandler(async (event) => {
   const requestUrlHost = normalizeHost(getRequestURL(event).host || '');
 
   // Skip redirect and access check for localhost during development
-  if (isLocalDevelopmentHost(requestHost) || isLocalDevelopmentHost(requestUrlHost)) {
+  if (isLocalDevelopmentHost(requestUrlHost)) {
     return;
   }
 

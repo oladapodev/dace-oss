@@ -1,4 +1,4 @@
-import { createError } from 'h3';
+import { createError, getRequestURL } from 'h3';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { H3Event } from 'h3';
 

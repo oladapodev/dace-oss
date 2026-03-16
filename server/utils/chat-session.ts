@@ -27,7 +27,7 @@ function getAuthSecret(event: H3Event): Uint8Array {
 
 function isSecureRequest(event: H3Event): boolean {
   const url = getRequestURL(event);
-  return url.protocol === 'https:' || url.hostname === 'localhost';
+  return url.protocol === 'https:';
 }
 
 export async function createChatSession(event: H3Event, session: ChatSession): Promise<void> {

@@ -375,7 +375,7 @@ async function upsertPendingTenant(
   }
 
   const createdAt = new Date().toISOString();
-  const databaseName = buildDatabaseName(input.subdomain);
+  const databaseName = getProvisionedDatabaseName(event, input.subdomain);
   await db
     .prepare(
       `INSERT INTO control_plane_tenants (
@@ -545,11 +545,11 @@ async function publishSpacetimeModule(
 
 async function bootstrapTenantData(
   event: H3Event,
-  input: ProvisionTenantInput
+  input: ProvisionTenantInput,
+  databaseName: string
 ): Promise<'bootstrapped' | 'already_bootstrapped'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
-  const databaseName = buildDatabaseName(input.subdomain);
   const response = await fetch(`${spacetimeHost}/v1/database/${databaseName}/call/bootstrap_chat`, {
     method: 'POST',
     headers: {
@@ -627,7 +627,7 @@ export async function provisionTenant(event: H3Event, rawInput: ProvisionTenantI
 
   try {
     await publishSpacetimeModule(event, databaseName, input.ownerIdToken);
-    await bootstrapTenantData(event, input);
+    await bootstrapTenantData(event, input, databaseName);
     await updateTenantStatus(event, input.subdomain, 'active');
 
     return {

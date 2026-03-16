@@ -223,7 +223,7 @@ export async function requireControlPlaneSession(event: H3Event): Promise<Contro
         name: 'Developer Account',
         picture: undefined,
         subject: `dev-subject-${Date.now()}`,
-        idToken: 'mock-id-token',
+        idToken: '',
         expiresAt: Math.floor(Date.now() / 1000) + 3600,
       };
     }
