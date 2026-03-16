@@ -121,6 +121,7 @@ export default defineNuxtConfig({
       process.env.GOOGLE_REDIRECT_URI ?? process.env.NUXT_GOOGLE_REDIRECT_URI ?? '',
     controlPlaneSessionSecret: process.env.CONTROL_PLANE_SESSION_SECRET ?? '',
     chatAuthSecret: process.env.CHAT_AUTH_SECRET ?? '',
+    spacetimeProvisioningToken: process.env.SPACETIMEDB_PROVISIONING_TOKEN ?? '',
     localMockProvisioning: process.env.LOCAL_MOCK_PROVISIONING ?? 'false',
     public: {
       spacetimeHost:

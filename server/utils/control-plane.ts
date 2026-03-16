@@ -292,6 +292,24 @@ function parseSpacetimeApiError(rawText: string): SpacetimeApiError | null {
   }
 }
 
+function getSpacetimeProvisioningToken(event: H3Event, fallbackToken?: string): string {
+  const configured = String(useRuntimeConfig(event).spacetimeProvisioningToken || '').trim();
+  if (configured) {
+    return configured;
+  }
+
+  const fallback = String(fallbackToken || '').trim();
+  if (fallback) {
+    return fallback;
+  }
+
+  throw createError({
+    statusCode: 500,
+    statusMessage:
+      'SPACETIMEDB_PROVISIONING_TOKEN is missing. Add a server-side Spacetime token before provisioning tenants.',
+  });
+}
+
 function isLocalMockProvisioningEnabled(event: H3Event): boolean {
   const config = useRuntimeConfig(event);
   const enabled =
@@ -678,6 +696,7 @@ async function publishSpacetimeModule(
 ): Promise<'created' | 'already_exists'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
+  const spacetimeProvisioningToken = getSpacetimeProvisioningToken(event, ownerIdToken);
   const spacetimeModuleBundle = await useStorage('/assets').getItem(
     'server:spacetimedb:bundle.js'
   );
@@ -691,7 +710,7 @@ async function publishSpacetimeModule(
   const response = await fetch(`${spacetimeHost}/v1/database/${databaseName}`, {
     method: 'PUT',
     headers: {
-      Authorization: `Bearer ${ownerIdToken}`,
+      Authorization: `Bearer ${spacetimeProvisioningToken}`,
       'Content-Type': 'application/javascript',
     },
     body: spacetimeModuleBundle,
@@ -721,10 +740,11 @@ async function bootstrapTenantData(
 ): Promise<'bootstrapped' | 'already_bootstrapped'> {
   const config = useRuntimeConfig(event);
   const spacetimeHost = String(config.public.spacetimeHost || 'https://maincloud.spacetimedb.com');
+  const spacetimeProvisioningToken = getSpacetimeProvisioningToken(event, input.ownerIdToken);
   const response = await fetch(`${spacetimeHost}/v1/database/${databaseName}/call/bootstrap_chat`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${input.ownerIdToken}`,
+      Authorization: `Bearer ${spacetimeProvisioningToken}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify([
