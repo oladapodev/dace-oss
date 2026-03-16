@@ -7,12 +7,6 @@ const ogImageUrl = `${siteUrl}/og-preview.jpg`;
 const twitterImageUrl = `${siteUrl}/og-preview-twitter.jpg`;
 const enablePwa = process.env.ENABLE_PWA === 'true';
 
-const spacetimeHost =
-  process.env.NUXT_PUBLIC_SPACETIMEDB_HOST ??
-  process.env.VITE_SPACETIMEDB_HOST ??
-  process.env.SPACETIMEDB_HOST ??
-  'https://maincloud.spacetimedb.com';
-
 const pwaConfig = enablePwa
   ? {
       pwa: {
@@ -82,19 +76,6 @@ export default defineNuxtConfig({
         { name: 'twitter:description', content: appTagline },
         { name: 'twitter:image', content: twitterImageUrl },
         { name: 'twitter:image:alt', content: appTagline },
-        {
-          'http-equiv': 'Content-Security-Policy',
-          content: [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.spacetimedb.com",
-            `connect-src 'self' ${spacetimeHost} ${spacetimeHost.replace('https://', 'wss://')} https://*.spacetimedb.com wss://*.spacetimedb.com https://*.stream-io-video.com wss://*.stream-io-video.com https://vitals.zeit.co https://*.giphy.com`,
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "img-src 'self' data: https://*.giphy.com https://*.googleusercontent.com https://*.spacetimedb.com",
-            "font-src 'self' https://fonts.gstatic.com",
-            "frame-src 'self'",
-            "object-src 'none'",
-          ].join('; '),
-        },
       ],
       link: [
         { rel: 'canonical', href: siteUrl },
@@ -139,6 +120,7 @@ export default defineNuxtConfig({
     googleRedirectUri:
       process.env.GOOGLE_REDIRECT_URI ?? process.env.NUXT_GOOGLE_REDIRECT_URI ?? '',
     controlPlaneSessionSecret: process.env.CONTROL_PLANE_SESSION_SECRET ?? '',
+    chatAuthSecret: process.env.CHAT_AUTH_SECRET ?? '',
     localMockProvisioning: process.env.LOCAL_MOCK_PROVISIONING ?? 'false',
     public: {
       spacetimeHost:

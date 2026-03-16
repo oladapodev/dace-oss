@@ -1,13 +1,12 @@
 /**
- * DACE Tenant Provisioning Test Script
+ * DACE tenant provisioning smoke test for local development.
  *
- * This script allows you to test the tenant provisioning flow from your local environment.
- * It bypasses Google OAuth using the local debug header.
+ * Run this against the local Nuxt dev server with `LOCAL_MOCK_PROVISIONING=true`.
  */
 
-import { fetch } from 'undici';
-
 async function testProvisioning() {
+  const origin = process.env.DACE_DEV_ORIGIN || 'http://localhost:5173';
+  const hostHeader = new URL(origin).host;
   const subdomain = `test-couple-${Math.floor(Math.random() * 1000)}`;
   const payload = {
     subdomain,
@@ -20,14 +19,13 @@ async function testProvisioning() {
   console.log(`🚀 Starting provisioning test for subdomain: ${subdomain}...`);
 
   try {
-    // Note: This expects Wrangler/Nuxt to be running on http://localhost:3000.
-    const response = await fetch('http://localhost:3000/api/control-plane/provision', {
+    const response = await fetch(`${origin}/api/control-plane/provision`, {
       method: 'POST',
       redirect: 'manual',
       headers: {
         'Content-Type': 'application/json',
         'x-dace-debug-bypass': 'true',
-        'x-forwarded-host': 'localhost:3000',
+        'x-forwarded-host': hostHeader,
       },
       body: JSON.stringify(payload),
     });
@@ -37,7 +35,7 @@ async function testProvisioning() {
     if (response.ok) {
       console.log('✅ Provisioning SUCCESS!');
       console.log('Result:', JSON.stringify(result, null, 2));
-      console.log(`\nNext Step: Visit http://${subdomain}.localhost:3000 to test the new tenant.`);
+      console.log(`\nNext Step: Visit http://${subdomain}.localhost:5173 to test the new tenant.`);
     } else {
       console.error('❌ Provisioning FAILED');
       console.error('Status:', response.status);

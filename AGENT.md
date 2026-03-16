@@ -241,7 +241,7 @@ Future agents should keep these in mind before suggesting public launch work:
 This repo currently includes a temporary local-only bypass for tenant provisioning:
 
 - Flag: `LOCAL_MOCK_PROVISIONING=true`
-- Scope: only localhost-style development hosts (`localhost`, `127.0.0.1`, `dace.lol` in local Wrangler flow)
+- Scope: only localhost-style development hosts (`localhost`, `127.0.0.1`)
 - Effect: skips real SpacetimeDB publish/bootstrap and marks tenant as `active`
 - Location: `server/utils/control-plane.ts` (`LOCAL_MOCK_PROVISIONING_REMOVE_AFTER_BETA` marker)
 

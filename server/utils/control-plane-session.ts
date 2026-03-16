@@ -1,4 +1,4 @@
-import { createError, deleteCookie, getCookie, getRequestURL, setCookie } from 'h3';
+import { createError, deleteCookie, getCookie, getHeader, getRequestURL, setCookie } from 'h3';
 import { jwtVerify, SignJWT } from 'jose';
 import type { H3Event } from 'h3';
 import type { ControlPlaneUser } from '../../types/control-plane';
@@ -91,8 +91,7 @@ export async function requireControlPlaneSession(event: H3Event): Promise<Contro
     // Development/Debug Bypass for Local Provisioning Tests
     const debugBypass = getHeader(event, 'x-dace-debug-bypass') === 'true';
     const hostname = getRequestURL(event).hostname;
-    const isLocalhost =
-      hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'dace.lol';
+    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
 
     if (debugBypass && isLocalhost) {
       console.warn(`⚠️ DACE: Using debug bypass for control plane session on ${hostname}.`);

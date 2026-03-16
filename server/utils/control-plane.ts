@@ -151,7 +151,7 @@ function isLocalMockProvisioningEnabled(event: H3Event): boolean {
   }
 
   const host = getRequestURL(event).hostname.toLowerCase();
-  return host === 'localhost' || host === '127.0.0.1' || host === 'dace.lol';
+  return host === 'localhost' || host === '127.0.0.1';
 }
 
 export async function findTenantByOwnerSubject(

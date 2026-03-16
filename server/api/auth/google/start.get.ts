@@ -11,8 +11,7 @@ export default defineEventHandler((event) => {
       .trim()
       .toLowerCase() === 'true';
   const hostname = getRequestURL(event).hostname.toLowerCase();
-  const isLocalHost =
-    hostname === 'localhost' || hostname === '127.0.0.1' || hostname === 'dace.lol';
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
 
   if (localMockProvisioningEnabled && isLocalHost) {
     const now = Math.floor(Date.now() / 1000);
